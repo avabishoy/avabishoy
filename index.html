@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>قاعدة بيانات الرعاية والتنمية — دير الأنبا بيشوي الأثري بدير البرشا</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{
   --bg:#f4f6f8;--card:#ffffff;--ink:#1b2431;--mute:#5f6c82;--line:#dce2ec;
@@ -18,9 +19,9 @@ body.theme-slate{--main:#2c3e50;--main2:#1a252f;--gold:#d4ac0d}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0;width:100%;max-width:100vw;overflow-x:hidden;background:var(--bg);color:var(--ink);font:14px/1.65 'IBM Plex Sans Arabic',Tahoma,sans-serif;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font-family:inherit}
-.app{width:100%;max-width:1240px;margin:0 auto;padding:10px 10px calc(86px + env(safe-area-inset-bottom,0px))}
+.app{width:100%;max-width:1280px;margin:0 auto;padding:10px 10px calc(86px + env(safe-area-inset-bottom,0px))}
 
-/* Login overlay */
+/* Login overlay & Auth Boot Splash */
 .login-bg[hidden]{display:none!important}
 .login-bg{position:fixed;inset:0;background:linear-gradient(135deg,var(--main),var(--main2));z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
 .login-box{background:#fff;border-radius:20px;padding:24px;width:100%;max-width:400px;text-align:center;box-shadow:0 18px 40px #0004;border-top:5px solid var(--gold)}
@@ -60,6 +61,7 @@ section.panel{background:var(--card);border:1px solid var(--line);border-radius:
 .grid2,.grid3{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
 label{display:block;font-size:.8rem;font-weight:600;color:var(--mute);margin-bottom:6px;min-width:0}
 input,select,textarea{width:100%;max-width:100%;min-width:0;margin-top:3px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;background:var(--card);color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--main);box-shadow:0 0 0 3px color-mix(in srgb,var(--main) 14%,transparent)}
 input:disabled,select:disabled,textarea:disabled{background:#f3f5f8;color:#394557;border-color:#e5e9f0}
 textarea{min-height:66px;resize:vertical}
 button{font:600 .83rem/1.3 inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--main);cursor:pointer;max-width:100%}
@@ -71,11 +73,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:8px 0;min-width:0}
 .row>*{min-width:0}
 
+.auto-nid{background:#f4f7fb;border:1px dashed var(--info);border-radius:9px;padding:5px 8px;margin-top:6px;font-size:.76rem;color:var(--info);display:flex;flex-wrap:wrap;gap:10px}
+
 /* Section cards inside Family */
 .sec-card{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:#fcfcfd}
 .sec-title{margin:-12px -12px 10px;padding:8px 12px;background:color-mix(in srgb,var(--main) 10%,#fff);color:var(--main);border-bottom:2px solid var(--gold);border-radius:14px 14px 0 0;font-weight:700;font-size:.9rem;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 
-/* Tables (maroon & gold) */
+/* Tables */
 .wrap{width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:12px;background:#fff}
 table{width:100%;border-collapse:collapse;font-size:.82rem}
 th,td{padding:8px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
@@ -84,14 +88,14 @@ tr:nth-child(even) td{background:#faf6f6}
 .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:.73rem;font-weight:700}
 .ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}.info{background:var(--infobg);color:var(--info)}
 
-/* Cards for Families & Sheets */
+/* Cards */
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:9px}
 .fcard{border:1px solid var(--line);border-inline-start:4px solid var(--main);border-radius:13px;padding:11px;background:#fff;cursor:pointer;text-align:right;min-width:0;box-shadow:0 2px 8px #00000006}
 .fcard:hover{border-color:var(--gold)}
 .fcard b{display:block;font-size:.95rem;color:var(--main);margin-bottom:2px}
 .fcard small{display:block;color:var(--mute);font-size:.77rem;overflow-wrap:anywhere}
 
-/* Mobile family card vs desktop table toggle */
+/* Mobile vs Desktop */
 .desk-only{display:block}
 .mob-only{display:none}
 @media(max-width:760px){
@@ -103,12 +107,12 @@ tr:nth-child(even) td{background:#faf6f6}
   .top-meta{width:100%;justify-content:flex-start}
 }
 
-/* Inner Tabs (Family bottom tabs) */
+/* Inner Tabs */
 .subtabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 8px;border-bottom:2px solid var(--line);padding-bottom:6px}
 .subtab{background:#f4f6f8;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:7px 11px;font-size:.81rem}
 .subtab.on{background:var(--main);color:#fff;border-color:var(--main)}
 
-/* Bottom Navigation Bar */
+/* Bottom Nav */
 nav.bottom{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid var(--gold);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));z-index:50;box-shadow:0 -4px 18px #0001}
 nav.bottom button{border:0;background:none;color:var(--mute);font-size:.72rem;padding:5px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav.bottom button.on{color:var(--main);background:color-mix(in srgb,var(--main) 10%,#fff);font-weight:700}
@@ -116,7 +120,7 @@ nav.bottom button span.ic{font-size:1.18rem;line-height:1.1}
 
 /* Modal */
 .modal-bg{position:fixed;inset:0;background:#0006;z-index:80;display:flex;align-items:center;justify-content:center;padding:12px}
-.modal{background:#fff;border-radius:16px;padding:14px;width:100%;max-width:540px;max-height:88vh;overflow-y:auto;box-shadow:0 16px 40px #0004;border-top:4px solid var(--main)}
+.modal{background:#fff;border-radius:16px;padding:14px;width:100%;max-width:620px;max-height:88vh;overflow-y:auto;box-shadow:0 16px 40px #0004;border-top:4px solid var(--main)}
 
 /* Toast */
 .toasts{position:fixed;top:14px;left:12px;right:12px;max-width:460px;margin:0 auto;z-index:120;display:flex;flex-direction:column;gap:6px;pointer-events:none}
@@ -148,7 +152,10 @@ nav.bottom button span.ic{font-size:1.18rem;line-height:1.1}
     <div id="loginLogoWrap"></div>
     <h2 id="loginTitle" style="margin:6px 0 2px;color:var(--main);font-size:1.15rem"></h2>
     <p id="loginSub" style="margin:0 0 14px;color:var(--mute);font-size:.85rem"></p>
-    <label style="text-align:right">اسم المستخدم<input id="loginName" autocomplete="username"></label><label style="text-align:right">الرقم السري<input id="loginPass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></label><button class="p" style="width:100%;margin-top:10px;padding:10px" onclick="doLogin()">دخول إلى البرنامج</button>
+    <label style="text-align:right">اسم المستخدم<input id="loginName" autocomplete="username"></label>
+    <label style="text-align:right">الرقم السري<input id="loginPass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"></label>
+    <button class="p" style="width:100%;margin-top:10px;padding:10px" onclick="doLogin()">دخول إلى البرنامج</button>
+    <button style="width:100%;margin-top:8px;border:0;color:var(--info);background:transparent;font-size:.82rem" onclick="openForgotPasswordModal()">نسيت كلمة السر؟</button>
   </div>
 </div>
 
@@ -163,7 +170,7 @@ nav.bottom button span.ic{font-size:1.18rem;line-height:1.1}
     </div>
     <div class="top-meta no-print">
       <span class="meta-pill" id="liveClock"></span>
-      <span class="meta-pill">👤 <b id="hdrUser"></b></span>
+      <span class="meta-pill" style="cursor:pointer" title="عرض بياناتي وتغيير الرقم السري" onclick="openMyProfile()">👤 <b id="hdrUser"></b></span>
       <button class="g" style="padding:4px 10px;font-size:.76rem" onclick="logout()">خروج</button>
     </div>
   </header>
@@ -178,7 +185,8 @@ nav.bottom button span.ic{font-size:1.18rem;line-height:1.1}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const KEY = "ekhwat-rab-v3-state";
+const KEY = "ekhwat-rab-v4-state";
+const LOGO_CACHE_KEY = "ekhwat-rab-logo-cache";
 const SHEET_NAMES_DEFAULT = [
   {id:"mar-markos", title:"كشف خدمة كنيسة مار مرقس مصر الجديدة", marMarkos:true},
   {id:"matraniya",  title:"كشف توزيع المطرانية"},
@@ -202,28 +210,101 @@ const DEFAULT_CASE_FIELDS = [
   {id:"edu", label:"تعليم الأولاد", type:"text"},
   {id:"needs", label:"الاحتياجات", type:"textarea"},
   {id:"opinion", label:"رأي الباحث", type:"textarea"},
-  {id:"decision", label:"القرار", type:"text"}
+  {id:"decision", label:"القرار", type:"text"},
+  {id:"housing", label:"المسكن", type:"text"}
 ];
 
 const DEFAULT_REQUIRED_KEYS = ["area","hName","hNid","phone"];
-
 const BASE_LABELS = {
   area:"المنطقة", hName:"اسم الزوج/رب الأسرة", hNid:"الرقم القومي للزوج",
   wName:"اسم الزوجة", wNid:"الرقم القومي للزوجة", phone:"رقم التليفون", address:"العنوان بالتفصيل"
 };
+
+/* Permissions list */
+const PERM_DEFS = [
+  ["editFam","إضافة وتعديل الأسر"],
+  ["delFam","حذف الأسر"],
+  ["editSheets","تعديل الكشوفات وإضافة بركات"],
+  ["editIncome","إدارة الواردات والمصروفات"],
+  ["editSettings","تعديل الإعدادات والخدام"],
+  ["viewAudit","عرض سجل النظام الشامل"],
+  ["importExport","استيراد وتصدير Excel/CSV"]
+];
+
+function roleDefaultPerms(role){
+  if(role==="مسؤول") return {editFam:true,delFam:true,editSheets:true,editIncome:true,editSettings:true,viewAudit:true,importExport:true};
+  if(role==="خادم") return {editFam:true,delFam:false,editSheets:true,editIncome:false,editSettings:false,viewAudit:false,importExport:true};
+  return {editFam:false,delFam:false,editSheets:false,editIncome:false,editSettings:false,viewAudit:false,importExport:false};
+}
 
 function uid(p="id"){ return p+"_"+Math.random().toString(36).slice(2,9); }
 function today(){ return new Date().toISOString().slice(0,10); }
 function curMonth(){ return new Date().toISOString().slice(0,7); }
 function esc(s){ return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 
+/* Convert Arabic/Persian digits to English digits */
+function arToEn(val){
+  return String(val??"")
+    .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+    .replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d));
+}
+
+/* Parse Egyptian National ID -> dob, age, gender */
+function parseNID(raw){
+  const n = arToEn(raw).replace(/\D/g,"");
+  if(!/^[23]\d{13}$/.test(n)) return null;
+  const cent = n[0]==="2" ? 1900 : 2000;
+  const y = cent + +n.slice(1,3);
+  const m = +n.slice(3,5);
+  const d = +n.slice(5,7);
+  const dt = new Date(y, m-1, d);
+  if(dt.getFullYear()!==y || dt.getMonth()!==m-1 || dt.getDate()!==d || dt>new Date()) return null;
+  const gov = +n.slice(7,9);
+  const validGovs = [1,2,3,4,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,31,32,33,34,35,88];
+  if(!validGovs.includes(gov)) return null;
+  const dob = `${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  if(now.getMonth()+1 < m || (now.getMonth()+1===m && now.getDate()<d)) age--;
+  const gender = (+n[12] % 2 === 1) ? "ذكر" : "أنثى";
+  return {dob, age, gender};
+}
+
+function defaultColsForSheet(sh){
+  if(sh.customCols && Array.isArray(sh.customCols) && sh.customCols.length) return sh.customCols;
+  if(sh.marMarkos){
+    return [
+      {key:"_idx", label:"م", show:true, width:45, height:34, builtIn:true},
+      {key:"code", label:"رقم الأسرة", show:true, width:85, height:34, builtIn:true},
+      {key:"hName", label:"اسم الزوج", show:true, width:140, height:34, builtIn:true},
+      {key:"hNid", label:"الرقم القومي للزوج", show:true, width:135, height:34, builtIn:true},
+      {key:"wName", label:"اسم الزوجة", show:true, width:140, height:34, builtIn:true},
+      {key:"wNid", label:"الرقم القومي للزوجة", show:true, width:135, height:34, builtIn:true},
+      {key:"phone", label:"التليفون", show:true, width:110, height:34, builtIn:true},
+      {key:"amount", label:"المبلغ", show:true, width:85, height:34, builtIn:true},
+      {key:"sign", label:"الإمضاء", show:true, width:95, height:34, builtIn:true}
+    ];
+  }
+  return [
+    {key:"_idx", label:"م", show:true, width:45, height:34, builtIn:true},
+    {key:"displayName", label:"الاسم", show:true, width:160, height:34, builtIn:true},
+    {key:"area", label:"المنطقة", show:true, width:120, height:34, builtIn:true},
+    {key:"amount", label:"المبلغ", show:true, width:85, height:34, builtIn:true},
+    {key:"qty", label:"الكمية", show:true, width:85, height:34, builtIn:true},
+    {key:"note", label:"ملاحظات", show:true, width:140, height:34, builtIn:true},
+    {key:"received", label:"استلام", show:true, width:65, height:34, builtIn:true}
+  ];
+}
+
 function seed(){
-  const d=(function(){return {
+  const d = {
     settings:{
       title:"قاعدة بيانات الرعاية والتنمية",
       subtitle:"دير الأنبا بيشوي الأثري بدير البرشا — خدمة إخوة الرب",
       theme:"maroon",
-      logoData:"",
+      logoData: localStorage.getItem(LOGO_CACHE_KEY) || "",
+      driveWebhookUrl:"",
+      authOtpApiUrl:"",
       areas:["دير البرشا - شرق","دير البرشا - غرب","منطقة وسط البلد","عزبة النخل"],
       caseFields: JSON.parse(JSON.stringify(DEFAULT_CASE_FIELDS)),
       requiredKeys: [...DEFAULT_REQUIRED_KEYS],
@@ -236,69 +317,46 @@ function seed(){
       }
     },
     currentUser: null,
-    nextCode: 1003,
+    nextCode: 1000,
     families:[],
     sheets: SHEET_NAMES_DEFAULT.map(s=>({
       id: s.id, title: s.title, marMarkos: !!s.marMarkos, customHeader: "",
-      months:{}
+      months:{}, customCols: null
     })),
-    income:[],
-    visits:[], needs:[], expenses:[], tasks:[], receipts:[],
-    ui:{nav:"home", famPage:1, openFamId:null, famEdit:false, famSub:"blessings", openSheetId:null, openMonth:curMonth(), sheetEdit:false, famSearch:"", sheetSearch:"", dirty:false, closeWarn:false}
+    income:[], visits:[], needs:[], expenses:[], tasks:[], receipts:[], auditLog:[],
+    ui:{nav:"home", famPage:1, openFamId:null, famEdit:false, famSub:"blessings", openSheetId:null, openMonth:curMonth(), sheetEdit:false, famSearch:"", sheetSearch:"", auditSearch:"", dirty:false, closeWarn:false, newFamDraft:false}
   };
-})();
-d.families=[];d.income=[];d.settings.servants=[];Object.assign(d.settings.marMarkosMeta||{},{priest:"",priestPhone:"",servant:"",servantPhone:""});d.sheets.forEach(s=>s.months={});d.nextCode=1000;d.currentUser=null;return d;
+  return d;
 }
 
-const BACKUP_KEY = "ekhwat-rab-v3-backups";
-const BACKUP_DAY_KEY = "ekhwat-rab-v3-backup-day";
 let state = seed();
-function loadState(){
-  try{
-    const raw = localStorage.getItem(KEY);
-    if(raw){
-      const parsed = JSON.parse(raw);
-      if(parsed && parsed.settings && parsed.families){
-        parsed.auditLog = Array.isArray(parsed.auditLog) ? parsed.auditLog : [];
-        parsed.settings = parsed.settings || {};
-        parsed.visits = Array.isArray(parsed.visits) ? parsed.visits : [];
-        parsed.needs = Array.isArray(parsed.needs) ? parsed.needs : [];
-        parsed.expenses = Array.isArray(parsed.expenses) ? parsed.expenses : [];
-        parsed.tasks = Array.isArray(parsed.tasks) ? parsed.tasks : [];
-        parsed.receipts = Array.isArray(parsed.receipts) ? parsed.receipts : [];
-        parsed.settings.organizationMode = "one";
-        parsed.settings.inventoryMode = "simple";
-        parsed.settings.financeMode = "both";
-        parsed.income = Array.isArray(parsed.income) ? parsed.income : [];
-        return parsed;
-      }
-    }
-  }catch(e){}
-  return seed();
-}
-function addAudit(action, details=""){
+let prof = null, ready = false, cache = {}, unsub = [];
+const hasPerm = (k) => {
+  if(!prof) return false;
+  if(prof.role === "مسؤول") return true;
+  if(prof.perms && typeof prof.perms[k] === "boolean") return prof.perms[k];
+  return !!roleDefaultPerms(prof.role)[k];
+};
+
+function addAudit(action, details="", changes=null){
   state.auditLog = Array.isArray(state.auditLog) ? state.auditLog : [];
-  state.auditLog.unshift({at:new Date().toLocaleString("ar-EG"), who:state.currentUser||"النظام", action, details});
-  state.auditLog = state.auditLog.slice(0,500);
+  state.auditLog.unshift({
+    id: uid("aud"),
+    at: new Date().toLocaleString("ar-EG"),
+    iso: new Date().toISOString(),
+    who: state.currentUser || prof?.name || "النظام",
+    action,
+    details,
+    changes: changes || []
+  });
+  state.auditLog = state.auditLog.slice(0, 600);
 }
-function makeDailyBackup(){
-  try{
-    const day = today();
-    if(localStorage.getItem(BACKUP_DAY_KEY) === day) return;
-    const previous = localStorage.getItem(KEY);
-    if(previous){
-      const list = JSON.parse(localStorage.getItem(BACKUP_KEY)||"[]");
-      list.unshift({date:new Date().toISOString(), day, data:previous});
-      localStorage.setItem(BACKUP_KEY, JSON.stringify(list.slice(0,7)));
-    }
-    localStorage.setItem(BACKUP_DAY_KEY, day);
-  }catch(e){ console.warn("تعذر إنشاء النسخة اليومية المحلية",e); }
-}
-function saveState(){
-  try{
-    makeDailyBackup();
-    localStorage.setItem(KEY, JSON.stringify(state));
-  }catch(e){ toast("تعذر الحفظ أو النسخ الاحتياطي: مساحة المتصفح قد تكون ممتلئة.", "err", 6500); }
+
+function logFam(f, text, changes=null){
+  f.logs = f.logs || [];
+  const at = new Date().toLocaleString("ar-EG");
+  f.logs.unshift({id:uid("lg"), at, who:state.currentUser||prof?.name||"خادم", text, changes:changes||[]});
+  addAudit("ملف أسرة", `${headName(f)} (${f.code}) — ${text}`, changes);
 }
 
 function applyTheme(){
@@ -309,8 +367,9 @@ function applyTheme(){
 }
 
 function logoHTML(cls=""){
-  if(state.settings.logoData){
-    return `<img src="${state.settings.logoData}" alt="لوجو" class="${cls}">`;
+  const src = state.settings.logoData || localStorage.getItem(LOGO_CACHE_KEY) || "";
+  if(src){
+    return `<img src="${src}" alt="لوجو" class="${cls}">`;
   }
   return `<div class="${cls||'logo-ph'}">✝</div>`;
 }
@@ -331,42 +390,14 @@ function updateClock(){
 }
 setInterval(updateClock, 1000);
 
-function doLogin(){
-  const name = document.getElementById("loginName").value.trim();
-  if(!name) return toast("اكتب اسم الخادم أولًا.", "err", 4000);
-  state.currentUser = name;
-  addAudit("تسجيل دخول", "دخول إلى النسخة المحلية");
-  saveState();
-  const scr = document.getElementById("loginScreen");
-  if(scr){ scr.hidden = true; scr.style.display = "none"; }
-  render();
-  toast("مرحبًا بك يا " + name, "ok", 3000);
-}
-function logout(){
-  addAudit("تسجيل خروج", "خروج من النسخة المحلية");
-  state.currentUser = null;
-  saveState();
-  renderAuth();
-}
-function renderAuth(){
-  applyTheme();
-  document.getElementById("loginLogoWrap").innerHTML = logoHTML("login-logo");
-  document.getElementById("loginTitle").textContent = state.settings.title;
-  document.getElementById("loginSub").textContent = state.settings.subtitle;
-  document.getElementById("hdrLogo").innerHTML = logoHTML("");
-  document.getElementById("hdrTitle").textContent = state.settings.title;
-  document.getElementById("hdrSub").textContent = state.settings.subtitle;
-  document.getElementById("hdrUser").textContent = state.currentUser || "-";
-  const scr = document.getElementById("loginScreen"); if(scr){ scr.hidden = !!state.currentUser; scr.style.display = state.currentUser ? "none" : "flex"; }
-  updateClock();
-}
-
-/* Helpers for family */
 function headName(f){
   if(f.husband?.status==="متوفي" && f.wife?.name) return f.wife.name;
   return f.husband?.name || f.wife?.name || "بدون اسم";
 }
 function famById(id){ return state.families.find(f=>f.id===id); }
+const fst = f => f.fstatus || "منتظمة";
+const active = fid => { const f=famById(fid); return !!f && fst(f)==="منتظمة"; };
+
 function missingBasics(f){
   const req = state.settings.requiredKeys || DEFAULT_REQUIRED_KEYS;
   const miss = [];
@@ -375,20 +406,16 @@ function missingBasics(f){
   if(req.includes("address") && !f.address) miss.push("العنوان");
   if(f.husband?.status!=="متوفي"){
     if(req.includes("hName") && !f.husband?.name) miss.push("اسم الزوج");
-    if(req.includes("hNid") && !/^\d{14}$/.test(f.husband?.nid||"")) miss.push("الرقم القومي للزوج");
+    if(req.includes("hNid") && !parseNID(f.husband?.nid)) miss.push("الرقم القومي للزوج");
   } else {
     if(!f.wife?.name) miss.push("اسم الزوجة (ربة الأسرة)");
-    if(f.wife?.status!=="متوفية" && !/^\d{14}$/.test(f.wife?.nid||"")) miss.push("الرقم القومي للزوجة");
+    if(f.wife?.status!=="متوفية" && !parseNID(f.wife?.nid)) miss.push("الرقم القومي للزوجة");
   }
-  if(req.includes("wName") && !f.wife?.name) miss.push("اسم الزوجة");
-  if(req.includes("wNid") && f.wife?.status!=="متوفية" && !/^\d{14}$/.test(f.wife?.nid||"")) miss.push("الرقم القومي للزوجة");
   return miss;
 }
 function isOldStudy(f){
   if(!f.caseStudy?.date) return false;
-  const d = new Date(f.caseStudy.date);
-  const diffDays = (Date.now() - d.getTime()) / (1000*60*60*24);
-  return diffDays >= 180;
+  return (Date.now() - new Date(f.caseStudy.date).getTime()) / 86400000 >= 180;
 }
 function familyBlessings(famId){
   const rows = [];
@@ -407,21 +434,28 @@ function famTotalMonthly(famId, month=curMonth()){
 function famTotalAll(famId){
   return familyBlessings(famId).reduce((s,x)=>s+(+x.amount||0),0);
 }
-function logFam(f, text){
-  f.logs = f.logs || [];
-  const at = new Date().toLocaleString("ar-EG");
-  f.logs.unshift({at, who:state.currentUser||"خادم", text});
-  addAudit("ملف أسرة", `${headName(f)} — ${text}`);
-}
 
 /* Navigation */
 function setNav(n){
+  if(state.ui.newFamDraft && state.ui.openFamId){
+    cleanupEmptyDraft();
+  }
   state.ui.nav = n;
   if(n==="families"){ state.ui.openFamId=null; state.ui.famEdit=false; }
   if(n==="sheets"){ state.ui.openSheetId=null; state.ui.sheetEdit=false; }
   state.ui.dirty=false; state.ui.closeWarn=false;
-  saveState(); render();
+  try{ sessionStorage.setItem("ui", JSON.stringify(state.ui)); }catch(e){}
+  render();
 }
+function cleanupEmptyDraft(){
+  const f = famById(state.ui.openFamId);
+  if(f && state.ui.newFamDraft && !f.husband?.name && !f.wife?.name){
+    state.families = state.families.filter(x=>x.id!==f.id);
+    state.ui.newFamDraft = false;
+    state.ui.openFamId = null;
+  }
+}
+
 function renderBottomNav(){
   const items = [
     ["home","الرئيسية","🏠"],
@@ -437,11 +471,24 @@ function renderBottomNav(){
   `).join("");
 }
 
+function renderAuth(){
+  applyTheme();
+  document.getElementById("loginLogoWrap").innerHTML = logoHTML("login-logo");
+  document.getElementById("loginTitle").textContent = state.settings.title;
+  document.getElementById("loginSub").textContent = state.settings.subtitle;
+  document.getElementById("hdrLogo").innerHTML = logoHTML("");
+  document.getElementById("hdrTitle").textContent = state.settings.title;
+  document.getElementById("hdrSub").textContent = state.settings.subtitle;
+  document.getElementById("hdrUser").textContent = state.currentUser || prof?.name || "-";
+  updateClock();
+}
+
 function render(){
   renderAuth();
   renderBottomNav();
   const v = document.getElementById("view");
   const n = state.ui.nav;
+  try{ sessionStorage.setItem("ui", JSON.stringify(state.ui)); }catch(e){}
   if(n==="home") return viewHome(v);
   if(n==="families") return state.ui.openFamId ? viewFamilyDetail(v) : viewFamiliesList(v);
   if(n==="sheets") return state.ui.openSheetId ? viewSheetDetail(v) : viewSheetsList(v);
@@ -467,17 +514,27 @@ function viewHome(v){
   const cm = curMonth();
   let monthSum = 0;
   state.sheets.forEach(sh=>{ (sh.months[cm]||[]).forEach(it=> monthSum += (+it.amount||0)); });
+  const cStatus = s => state.families.filter(f=>fst(f)===s).length;
+  const openNeedsCount = new Set((state.needs||[]).filter(n=>n.status!=="تم التنفيذ").map(n=>n.familyId)).size;
 
   v.innerHTML = `
   <section class="panel">
-    <div class="panel-head"><h2>لوحة التحكم الرئيسية</h2></div>
+    <div class="panel-head"><h2>لوحة التحكم الرئيسية</h2><button onclick="state.ui.famSearch='';setNav('families');setTimeout(()=>document.getElementById('famSearchIn')?.focus(),60)">🔍 بحث سريع</button></div>
 
     <div class="kpis">
-      <div class="kpi" style="--k:var(--main)"><b>${totalFams}</b><small>عدد الأسر</small></div>
+      <div class="kpi" style="--k:var(--main)"><b>${totalFams}</b><small>إجمالي الأسر</small></div>
       <div class="kpi" style="--k:var(--info)"><b>${totalPeople}</b><small>إجمالي المخدومين</small></div>
       <div class="kpi" style="--k:var(--ok)"><b>${doneStudies} / ${totalFams}</b><small>أبحاث حالة منجزة</small></div>
       <div class="kpi" style="--k:var(--gold)"><b>${monthSum.toLocaleString("ar-EG")}</b><small>بركات شهر ${cm}</small></div>
     </div>
+
+    <div class="kpis">
+      ${["منتظمة","مجمدة","أرشيف"].map(s=>`<div class="kpi" style="--k:var(--main);cursor:pointer" onclick="state.ui.stList=state.ui.stList==='${s}'?'':'${s}';render()"><b>${cStatus(s)}</b><small>${s}</small></div>`).join("")}
+      <div class="kpi" style="--k:var(--warn);cursor:pointer" onclick="state.ui.needs=!state.ui.needs;render()"><b>${openNeedsCount}</b><small>أسر محتاجة (اضغط)</small></div>
+    </div>
+
+    ${state.ui.stList ? stList(state.ui.stList) : ""}
+    ${state.ui.needs ? `<div class="sec-card no-print"><div class="sec-title">تقرير الأسر المحتاجة</div><div class="wrap"><table><tr><th>الكود</th><th>الأسرة</th><th>الاحتياج</th><th>إجراء</th></tr>${(state.needs||[]).map(n=>{const f=famById(n.familyId);return f?`<tr><td>${esc(f.code)}</td><td>${esc(headName(f))}</td><td>${esc(n.details)}</td><td>${needBtns(n)}</td></tr>`:""}).join("")||'<tr><td colspan="4">لا توجد احتياجات.</td></tr>'}</table></div></div>` : ""}
 
     <div class="quick3">
       <button class="qbtn" style="background:linear-gradient(135deg,#8a0f14,#5b090d)" onclick="openNewFamily()">
@@ -497,7 +554,7 @@ function viewHome(v){
         ${missingFams.slice(0,5).map(f=>`
           <div class="alert-item">
             <span><b>${esc(headName(f))}</b> — بيانات ناقصة: ${esc(missingBasics(f).join("، "))}</span>
-            <button style="padding:3px 9px;font-size:.75rem" onclick="openFamily('${f.id}','info')">فتح</button>
+            <button style="padding:3px 9px;font-size:.75rem" onclick="openFamily('${f.id}','blessings')">فتح</button>
           </div>`).join("")}
         ${noStudy.slice(0,5).map(f=>`
           <div class="alert-item">
@@ -517,7 +574,7 @@ function viewHome(v){
       ${state.families.slice(0,4).map(f=>`
         <div class="fcard" onclick="openFamily('${f.id}','blessings')">
           <b>${esc(headName(f))}</b>
-          <small>كود: ${esc(f.code)} · ${esc(f.area)}</small>
+          <small>كود: ${esc(f.code)} · ${esc(f.area||"غير محدد")}</small>
           <small>أفراد: ${(f.husband?.name?1:0)+(f.wife?.name?1:0)+(f.children?.length||0)} · بحث: ${f.caseStudy?.date?'<span class="badge ok">تم</span>':'<span class="badge warn">لم يتم</span>'}</small>
         </div>`).join("")}
     </div>
@@ -526,7 +583,7 @@ function viewHome(v){
 
 /* ================= FAMILIES LIST ================= */
 function viewFamiliesList(v){
-  const q = (state.ui.famSearch||"").trim().toLowerCase();
+  const q = arToEn(state.ui.famSearch||"").trim().toLowerCase();
   const filtered = state.families.filter(f=>{
     if(!q) return true;
     return [f.code, f.dbNum, f.area, f.phone, f.address, f.husband?.name, f.husband?.nid, f.wife?.name, f.wife?.nid].join(" ").toLowerCase().includes(q);
@@ -544,10 +601,10 @@ function viewFamiliesList(v){
     </div>
 
     <div class="row no-print">
-      <button class="p" onclick="openNewFamily()">+ إضافة أسرة جديدة</button>
-      <button onclick="openImportModal()">استيراد من Excel/CSV</button>
+      ${hasPerm("editFam")?`<button class="p" onclick="openNewFamily()">+ إضافة أسرة جديدة</button>`:""}
+      ${hasPerm("importExport")?`<button onclick="openImportModal()">استيراد Excel / CSV (أسر وأفراد وبحث)</button>`:""}
       <button onclick="editTableHeader('families')">تعديل رأس الجدول</button>
-      <button onclick="exportFamiliesCSV()">تصدير Excel (CSV)</button>
+      ${hasPerm("importExport")?`<button onclick="exportFamiliesCSV()">تصدير Excel (CSV)</button>`:""}
       <button onclick="window.print()">طباعة A4</button>
     </div>
 
@@ -556,15 +613,14 @@ function viewFamiliesList(v){
     </div>
 
     <div class="row no-print" style="justify-content:space-between">
-      <button ${state.ui.famPage<=1?"disabled":""} onclick="state.ui.famPage--;render()">→ الصفحة السابقة</button>
+      <button ${state.ui.famPage<=1?"disabled":""} onclick="state.ui.famPage--;render()">→ السابقة</button>
       <span style="font-size:.82rem;color:var(--mute)">صفحة ${state.ui.famPage} من ${pages}</span>
-      <button ${state.ui.famPage>=pages?"disabled":""} onclick="state.ui.famPage++;render()">الصفحة التالية ←</button>
+      <button ${state.ui.famPage>=pages?"disabled":""} onclick="state.ui.famPage++;render()">التالية ←</button>
     </div>
 
-    <!-- Desktop Table -->
     <div class="wrap desk-only">
       <table>
-        <tr><th>الكود</th><th>رب الأسرة</th><th>رقم القاعدة</th><th>المنطقة</th><th>التليفون</th><th>بحث الحالة</th><th>نقص بيانات</th></tr>
+        <tr><th>الكود</th><th>رب الأسرة</th><th>رقم القاعدة</th><th>المنطقة</th><th>التليفون</th><th>الحالة</th><th>بحث الحالة</th><th>نقص بيانات</th></tr>
         ${pageItems.map(f=>{
           const m = missingBasics(f);
           return `<tr style="cursor:pointer" onclick="openFamily('${f.id}','blessings')">
@@ -573,6 +629,7 @@ function viewFamiliesList(v){
             <td>${esc(f.dbNum||"-")}</td>
             <td>${esc(f.area||"-")}</td>
             <td>${esc(f.phone||"-")}</td>
+            <td><span class="badge ${fst(f)==='منتظمة'?'ok':'warn'}">${esc(fst(f))}</span></td>
             <td>${f.caseStudy?.date?'<span class="badge ok">تم</span>':'<span class="badge warn">لم يتم</span>'}</td>
             <td>${m.length?`<span class="badge bad">${m.length} ناقص</span>`:'<span class="badge ok">مكتمل</span>'}</td>
           </tr>`;
@@ -580,17 +637,16 @@ function viewFamiliesList(v){
       </table>
     </div>
 
-    <!-- Mobile Cards -->
     <div class="mob-only">
       ${pageItems.map(f=>{
         const m = missingBasics(f);
         return `<div class="fcard" onclick="openFamily('${f.id}','blessings')">
           <b>${esc(headName(f))}</b>
-          <small>الكود: ${esc(f.code)} ${f.dbNum?`· رقم القاعدة: ${esc(f.dbNum)}`:""}</small>
+          <small>الكود: ${esc(f.code)} ${f.dbNum?`· قاعدة: ${esc(f.dbNum)}`:""}</small>
           <small>المنطقة: ${esc(f.area||"-")} · ت: ${esc(f.phone||"-")}</small>
           <div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap">
             ${f.caseStudy?.date?'<span class="badge ok">تم البحث</span>':'<span class="badge warn">بدون بحث</span>'}
-            ${m.length?`<span class="badge bad">ناقص: ${esc(m.join("، "))}</span>`:'<span class="badge ok">بيانات مكتملة</span>'}
+            ${m.length?`<span class="badge bad">ناقص: ${esc(m.join("، "))}</span>`:'<span class="badge ok">مكتمل</span>'}
           </div>
         </div>`;
       }).join("")}
@@ -599,30 +655,45 @@ function viewFamiliesList(v){
 }
 
 function openFamily(id, sub="blessings"){
-  state.ui.nav="families"; state.ui.openFamId=id; state.ui.famEdit=false; state.ui.famSub=sub; state.ui.dirty=false; state.ui.closeWarn=false;
-  saveState(); render();
+  state.ui.nav="families"; state.ui.openFamId=id; state.ui.famEdit=false; state.ui.famSub=sub; state.ui.dirty=false; state.ui.closeWarn=false; state.ui.newFamDraft=false;
+  render();
 }
 function closeFamily(){
+  const f = famById(state.ui.openFamId);
+  if(state.ui.newFamDraft && f && !f.husband?.name && !f.wife?.name){
+    state.families = state.families.filter(x=>x.id!==f.id);
+    state.ui.newFamDraft=false; state.ui.openFamId=null; state.ui.famEdit=false; state.ui.dirty=false;
+    return render();
+  }
   if(state.ui.famEdit && state.ui.dirty && !state.ui.closeWarn){
     state.ui.closeWarn = true;
     return toast("توجد تعديلات غير محفوظة! اضغط × مرة أخرى للإغلاق بدون حفظ.", "err", 6000);
   }
-  state.ui.openFamId=null; state.ui.famEdit=false; state.ui.dirty=false; state.ui.closeWarn=false;
-  saveState(); render();
+  state.ui.openFamId=null; state.ui.famEdit=false; state.ui.dirty=false; state.ui.closeWarn=false; state.ui.newFamDraft=false;
+  render();
 }
 function openNewFamily(){
+  if(!hasPerm("editFam")) return toast("ليس لديك صلاحية إضافة أسر.", "err", 4000);
   const id = uid("F");
-  const code = "ER-" + (++state.nextCode);
+  const code = String((++state.nextCode));
   const f = {
-    id, code, dbNum:"", area:state.settings.areas[0]||"", address:"", phone:"", housing:"إيجار", notes:"",
-    husband:{name:"", nid:"", status:"متزوج", job:"", health:""},
-    wife:{name:"", nid:"", status:"متزوجة", job:"", health:""},
-    children:[], caseStudy:null, attachments:[],
-    logs:[{at:new Date().toLocaleString("ar-EG"), who:state.currentUser||"خادم", text:"إنشاء ملف أسرة جديد"}]
+    id, code, dbNum:"", area:"", address:"", phone:"", notes:"", fstatus:"منتظمة",
+    husband:{name:"", nid:"", status:"متزوج", job:"", health:"", gender:"ذكر"},
+    wife:{name:"", nid:"", status:"متزوجة", job:"", health:"", gender:"أنثى"},
+    children:[], archivedChildren:[], caseStudy:null, attachments:[],
+    logs:[]
   };
   state.families.unshift(f);
-  state.ui.nav="families"; state.ui.openFamId=id; state.ui.famEdit=true; state.ui.famSub="blessings"; state.ui.dirty=false;
-  saveState(); render();
+  state.ui.nav="families"; state.ui.openFamId=id; state.ui.famEdit=true; state.ui.famSub="blessings"; state.ui.dirty=false; state.ui.newFamDraft=true;
+  render();
+}
+
+function nidBadgeHTML(nidVal, manualGender){
+  const p = parseNID(nidVal);
+  if(p){
+    return `<div class="auto-nid"><span>📅 الميلاد: <b>${p.dob}</b></span><span>🎂 السن: <b>${p.age} سنة</b></span><span>⚧ النوع: <b>${p.gender}</b></span></div>`;
+  }
+  return manualGender ? `<div class="auto-nid"><span>⚧ النوع (يدوي): <b>${esc(manualGender)}</b></span></div>` : "";
 }
 
 function viewFamilyDetail(v){
@@ -632,42 +703,47 @@ function viewFamilyDetail(v){
   const dis = ed ? "" : "disabled";
   const sub = state.ui.famSub || "blessings";
   const blessings = familyBlessings(f.id);
-  const miss = missingBasics(f);
+  const miss = state.ui.newFamDraft ? [] : missingBasics(f);
   const servicesList = [...new Set(blessings.map(b=>b.sheetTitle))];
 
   v.innerHTML = `
   <section class="panel">
     <div class="panel-head">
-      <h2>ملف الأسرة: ${esc(headName(f))} <small style="color:var(--mute);font-size:.8rem">(${esc(f.code)})</small></h2>
+      <h2>${state.ui.newFamDraft?"تسجيل أسرة جديدة":"ملف الأسرة: "+esc(headName(f))} <small style="color:var(--mute);font-size:.8rem">(كود: ${esc(f.code)})</small></h2>
       <button class="xbtn no-print" title="إغلاق" onclick="closeFamily()">×</button>
     </div>
 
     ${miss.length ? `<div class="alert-box"><b>تنبيه نقص بيانات أساسية:</b> ${esc(miss.join("، "))}</div>` : ""}
 
     <div class="row no-print">
-      ${!ed ? `<button class="p" onclick="state.ui.famEdit=true;render()">✏️ تعديل البيانات</button>` : `
+      ${!ed ? (hasPerm("editFam")?`<button class="p" onclick="state.ui.famEdit=true;render()">✏️ تعديل البيانات</button>`:'') : `
         <button class="okb" onclick="saveFamilyForm('${f.id}')">💾 حفظ التعديلات</button>
-        <button onclick="state.ui.famEdit=false;state.ui.dirty=false;render()">إلغاء</button>
+        <button onclick="closeFamily()">إلغاء</button>
       `}
-      <button class="g" onclick="openAddBlessingModal('${f.id}')">+ إضافة بركة جديدة</button>
+      ${(!state.ui.newFamDraft && hasPerm("editSheets"))?`<button class="g" onclick="openAddBlessingModal('${f.id}')">+ إضافة بركة جديدة</button>`:""}
+      ${(!state.ui.newFamDraft && hasPerm("delFam"))?`<button class="badb" onclick="delFamily('${f.id}')">حذف الأسرة</button>`:""}
       <button onclick="window.print()">طباعة A4</button>
     </div>
 
     <div class="sec-card">
       <div class="sec-title">بيانات عامة</div>
       <div class="grid3">
+        <label>كود الأسرة<input value="${esc(f.code)}" disabled></label>
+        <label>حالة الأسرة<select ${state.ui.newFamDraft?'disabled':''} onchange="setStatus('${f.id}',this.value)">${["منتظمة","مجمدة","أرشيف"].map(s=>`<option ${fst(f)===s?"selected":""}>${s}</option>`).join("")}</select></label>
         <label>رقم الأسرة (قاعدة البيانات - اختياري)<input id="fm_dbNum" ${dis} value="${esc(f.dbNum)}" oninput="state.ui.dirty=true"></label>
-        <label>المنطقة (إجباري)<select id="fm_area" ${dis} onchange="state.ui.dirty=true">${state.settings.areas.map(a=>`<option ${f.area===a?"selected":""}>${esc(a)}</option>`).join("")}</select></label>
-        <label>رقم التليفون<input id="fm_phone" ${dis} value="${esc(f.phone)}" oninput="state.ui.dirty=true"></label>
-        <label>المسكن<input id="fm_housing" ${dis} value="${esc(f.housing)}" oninput="state.ui.dirty=true"></label>
+        <label>المنطقة (إجباري) *<select id="fm_area" ${dis} onchange="state.ui.dirty=true">
+          <option value="">-- اختر المنطقة --</option>
+          ${state.settings.areas.map(a=>`<option ${f.area===a?"selected":""}>${esc(a)}</option>`).join("")}
+        </select></label>
+        <label>رقم التليفون<input id="fm_phone" ${dis} inputmode="numeric" placeholder="01xxxxxxxxx" value="${esc(f.phone)}" oninput="state.ui.dirty=true"></label>
         <label>العنوان بالتفصيل<input id="fm_addr" ${dis} value="${esc(f.address)}" oninput="state.ui.dirty=true"></label>
         <label>ملاحظات<input id="fm_notes" ${dis} value="${esc(f.notes)}" oninput="state.ui.dirty=true"></label>
       </div>
-      <p style="margin:6px 0 0;font-size:.82rem">
-        <b>إجمالي مساعدات الشهر الحالي:</b> <span class="badge ok">${famTotalMonthly(f.id).toLocaleString("ar-EG")} ج</span> &nbsp;
-        <b>إجمالي كل الشهور:</b> <span class="badge info">${famTotalAll(f.id).toLocaleString("ar-EG")} ج</span> &nbsp;
-        <b>الخدمات الحالية:</b> ${servicesList.length ? esc(servicesList.join("، ")) : "لا يوجد بعد"}
-      </p>
+      ${!state.ui.newFamDraft?`<p style="margin:6px 0 0;font-size:.82rem">
+        <b>مساعدات الشهر الحالي:</b> <span class="badge ok">${famTotalMonthly(f.id).toLocaleString("ar-EG")} ج</span> &nbsp;
+        <b>كل الشهور:</b> <span class="badge info">${famTotalAll(f.id).toLocaleString("ar-EG")} ج</span> &nbsp;
+        <b>الخدمات:</b> ${servicesList.length ? esc(servicesList.join("، ")) : "لا يوجد"}
+      </p>`:''}
     </div>
 
     <div class="grid2">
@@ -675,22 +751,26 @@ function viewFamilyDetail(v){
         <div class="sec-title">1) قسم الزوج (رب الأسرة)</div>
         <div class="grid2">
           <label>اسم الزوج<input id="h_name" ${dis} value="${esc(f.husband?.name)}" oninput="state.ui.dirty=true"></label>
-          <label>الرقم القومي (14 رقم)<input id="h_nid" ${dis} maxlength="14" value="${esc(f.husband?.nid)}" oninput="state.ui.dirty=true"></label>
+          <label>الرقم القومي (14 رقم)<input id="h_nid" ${dis} inputmode="numeric" maxlength="14" value="${esc(f.husband?.nid)}" oninput="state.ui.dirty=true;document.getElementById('h_auto').innerHTML=nidBadgeHTML(this.value,document.getElementById('h_gender').value)"></label>
+          <label>النوع (يدوي إن لم يوجد رقم قومي)<select id="h_gender" ${dis} onchange="state.ui.dirty=true"><option value="ذكر" ${(f.husband?.gender||'ذكر')==='ذكر'?'selected':''}>ذكر</option><option value="أنثى" ${f.husband?.gender==='أنثى'?'selected':''}>أنثى</option></select></label>
           <label>الحالة<select id="h_status" ${dis} onchange="state.ui.dirty=true">${["متزوج","متوفي","أعزب"].map(s=>`<option ${f.husband?.status===s?"selected":""}>${s}</option>`).join("")}</select></label>
           <label>المهنة<input id="h_job" ${dis} value="${esc(f.husband?.job)}" oninput="state.ui.dirty=true"></label>
           <label>الحالة الصحية<input id="h_health" ${dis} value="${esc(f.husband?.health)}" oninput="state.ui.dirty=true"></label>
         </div>
+        <div id="h_auto">${nidBadgeHTML(f.husband?.nid, f.husband?.gender)}</div>
       </div>
 
       <div class="sec-card">
         <div class="sec-title">2) قسم الزوجة ${f.husband?.status==="متوفي"?'<span class="badge warn">ربة الأسرة</span>':""}</div>
         <div class="grid2">
           <label>اسم الزوجة<input id="w_name" ${dis} value="${esc(f.wife?.name)}" oninput="state.ui.dirty=true"></label>
-          <label>الرقم القومي (14 رقم)<input id="w_nid" ${dis} maxlength="14" value="${esc(f.wife?.nid)}" oninput="state.ui.dirty=true"></label>
+          <label>الرقم القومي (14 رقم)<input id="w_nid" ${dis} inputmode="numeric" maxlength="14" value="${esc(f.wife?.nid)}" oninput="state.ui.dirty=true;document.getElementById('w_auto').innerHTML=nidBadgeHTML(this.value,document.getElementById('w_gender').value)"></label>
+          <label>النوع (يدوي إن لم يوجد رقم قومي)<select id="w_gender" ${dis} onchange="state.ui.dirty=true"><option value="أنثى" ${(f.wife?.gender||'أنثى')==='أنثى'?'selected':''}>أنثى</option><option value="ذكر" ${f.wife?.gender==='ذكر'?'selected':''}>ذكر</option></select></label>
           <label>الحالة<select id="w_status" ${dis} onchange="state.ui.dirty=true">${["متزوجة","متوفية","عزباء"].map(s=>`<option ${f.wife?.status===s?"selected":""}>${s}</option>`).join("")}</select></label>
           <label>المهنة<input id="w_job" ${dis} value="${esc(f.wife?.job)}" oninput="state.ui.dirty=true"></label>
           <label>الحالة الصحية<input id="w_health" ${dis} value="${esc(f.wife?.health)}" oninput="state.ui.dirty=true"></label>
         </div>
+        <div id="w_auto">${nidBadgeHTML(f.wife?.nid, f.wife?.gender)}</div>
       </div>
     </div>
 
@@ -701,23 +781,34 @@ function viewFamilyDetail(v){
       </div>
       ${(f.children||[]).length ? `
         <div class="wrap"><table>
-          <tr><th>الاسم</th><th>القرابة</th><th>الرقم القومي (14)</th><th>الحالة</th><th>المهنة</th><th>الحالة الصحية</th>${ed?'<th>حذف</th>':''}</tr>
-          ${f.children.map((c,i)=>`<tr>
+          <tr><th>الاسم</th><th>القرابة</th><th>الرقم القومي (14)</th><th>الميلاد / السن</th><th>النوع</th><th>الحالة</th><th>المهنة</th><th>الصحة</th>${ed?'<th>إجراء</th>':''}</tr>
+          ${f.children.map((c,i)=>{
+            const p = parseNID(c.nid);
+            return `<tr>
             <td><input ${dis} value="${esc(c.name)}" onchange="updateChild('${f.id}',${i},'name',this.value)" style="min-width:130px;margin:0"></td>
             <td><select ${dis} onchange="updateChild('${f.id}',${i},'rel',this.value)" style="min-width:85px;margin:0">${["ابن","ابنة","زوج","زوجة","أخرى"].map(r=>`<option ${c.rel===r?"selected":""}>${r}</option>`).join("")}</select></td>
-            <td><input ${dis} maxlength="14" value="${esc(c.nid)}" onchange="updateChild('${f.id}',${i},'nid',this.value)" style="min-width:125px;margin:0"></td>
+            <td><input ${dis} inputmode="numeric" maxlength="14" value="${esc(c.nid)}" onchange="updateChild('${f.id}',${i},'nid',arToEn(this.value));render()" style="min-width:130px;margin:0"></td>
+            <td>${p?`<small>${p.dob} (${p.age}س)</small>`:'-'}</td>
+            <td>${p?`<b>${p.gender}</b>`:`<select ${dis} onchange="updateChild('${f.id}',${i},'gender',this.value)" style="min-width:70px;margin:0"><option value="">اختر</option><option ${c.gender==='ذكر'?'selected':''}>ذكر</option><option ${c.gender==='أنثى'?'selected':''}>أنثى</option></select>`}</td>
             <td><select ${dis} onchange="updateChild('${f.id}',${i},'status',this.value)" style="min-width:95px;margin:0">${["أعزب","عزباء","متزوج","متزوجة","متوفي","متوفية"].map(s=>`<option ${c.status===s?"selected":""}>${s}</option>`).join("")}</select></td>
             <td><input ${dis} value="${esc(c.job)}" onchange="updateChild('${f.id}',${i},'job',this.value)" style="min-width:95px;margin:0"></td>
             <td><input ${dis} value="${esc(c.health)}" onchange="updateChild('${f.id}',${i},'health',this.value)" style="min-width:95px;margin:0"></td>
             ${ed?`<td><button class="badb" style="padding:3px 8px" onclick="deleteChild('${f.id}',${i})">حذف</button> <button style="padding:3px 8px" onclick="archiveChild('${f.id}',${i})">أرشفة</button></td>`:''}
-          </tr>`).join("")}
+          </tr>`;
+          }).join("")}
         </table></div>
       ` : `<p style="margin:0;color:var(--mute);font-size:.83rem">لا يوجد أفراد إضافيون مسجلون.</p>`}
     </div>
 
-    <!-- Bottom Family Tabs -->
+    ${!state.ui.newFamDraft ? `
+    <div class="sec-card no-print">
+      <div class="sec-title">احتياجات الأسرة</div>
+      ${(state.needs||[]).filter(n=>n.familyId===f.id).map(n=>`<p style="margin:4px 0">${esc(n.details)} ${needBtns(n)}</p>`).join("")||'<p style="margin:0;color:var(--mute);font-size:.82rem">لا توجد احتياجات مسجلة.</p>'}
+      <div class="row"><input id="needTxt" placeholder="اكتب احتياج الأسرة..." style="flex:1;margin:0"><button class="p" onclick="newNeed('${f.id}')">إضافة احتياج</button></div>
+    </div>
+
     <div class="subtabs no-print">
-      <button class="subtab ${sub==='blessings'?'on':''}" onclick="state.ui.famSub='blessings';render()">🎁 المساعدات والبركات (${blessings.length})</button>
+      <button class="subtab ${sub==='blessings'?'on':''}" onclick="state.ui.famSub='blessings';render()">🎁 المساعدات (${blessings.length})</button>
       <button class="subtab ${sub==='case'?'on':''}" onclick="state.ui.famSub='case';render()">📝 بحث الحالة</button>
       <button class="subtab ${sub==='attach'?'on':''}" onclick="state.ui.famSub='attach';render()">📎 المرفقات (${f.attachments?.length||0})</button>
       <button class="subtab ${sub==='logs'?'on':''}" onclick="state.ui.famSub='logs';render()">🛡️ سجل التعديلات (${f.logs?.length||0})</button>
@@ -746,15 +837,15 @@ function viewFamilyDetail(v){
             ${f.wife?.name?`<option value="${esc(f.wife.name)}">${esc(f.wife.name)}</option>`:""}
             ${(f.children||[]).map(c=>`<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("")}
           </select>
-          <input type="file" accept="image/*" id="attFile" onchange="addAttachment('${f.id}',this)" style="margin:0;flex:1">
+          <input type="file" id="attFile" onchange="uploadAttachmentToDrive('${f.id}', this)" style="margin:0;flex:1">
         </div>
-        <small style="color:var(--mute)">ملاحظة: في النسخة التجريبية تُحفظ الصور محليًا على الجهاز، وفي النسخة النهائية تُرفع تلقائيًا على Google Drive الخدمة.</small>
+        <small style="color:var(--mute)">يتم رفع المرفقات تلقائيًا على Google Drive عند إضافة رابط Google Apps Script في الإعدادات.</small>
         <div class="cards" style="margin-top:8px">
           ${(f.attachments||[]).map((a,idx)=>`
             <div class="fcard" style="cursor:default">
               <b>${esc(a.owner)}</b><small>${esc(a.name)}</small>
-              ${a.data?`<img src="${a.data}" style="width:100%;max-height:130px;object-fit:cover;border-radius:8px;margin-top:6px">`:""}
-              <button class="badb no-print" style="margin-top:6px;padding:3px 8px;font-size:.74rem" onclick="delAttachment('${f.id}',${idx})">حذف</button>
+              ${a.url?`<a href="${esc(a.url)}" target="_blank" style="display:inline-block;margin-top:6px;color:var(--info);font-size:.78rem">فتح الملف على Google Drive ↗</a>`:""}
+              ${hasPerm("editFam")?`<button class="badb no-print" style="margin-top:6px;padding:3px 8px;font-size:.74rem" onclick="delAttachment('${f.id}',${idx})">حذف الرابط</button>`:""}
             </div>`).join("")}
         </div>
       </div>
@@ -762,161 +853,239 @@ function viewFamilyDetail(v){
 
     ${sub==='logs' ? `
       <div class="wrap"><table>
-        <tr><th>الوقت</th><th>الخادم</th><th>العملية</th></tr>
-        ${(f.logs||[]).map(l=>`<tr><td>${esc(l.at)}</td><td>${esc(l.who)}</td><td>${esc(l.text)}</td></tr>`).join("")}
+        <tr><th>الوقت</th><th>الخادم</th><th>العملية</th><th>التفاصيل</th></tr>
+        ${(f.logs||[]).map((l,idx)=>`<tr>
+          <td>${esc(l.at)}</td><td><b>${esc(l.who)}</b></td><td>${esc(l.text)}</td>
+          <td>${(l.changes&&l.changes.length)?`<button style="padding:3px 8px;font-size:.75rem" onclick="showFamLogDetails('${f.id}',${idx})">عرض (${l.changes.length})</button>`:'-'}</td>
+        </tr>`).join("")}
       </table></div>
+    ` : ''}
     ` : ''}
   </section>`;
 }
 
+function showFamLogDetails(fid, idx){
+  const f = famById(fid);
+  const l = f?.logs?.[idx];
+  if(!l) return;
+  showModal(`
+    <div class="panel-head"><h2>تفاصيل التعديل — ${esc(l.who)}</h2><button class="xbtn" onclick="closeModal()">×</button></div>
+    <p style="font-size:.82rem;color:var(--mute);margin-top:0">${esc(l.at)} | ${esc(l.text)}</p>
+    <div class="wrap"><table>
+      <tr><th>الخانة</th><th>قبل التعديل</th><th>بعد التعديل</th></tr>
+      ${(l.changes||[]).map(c=>`<tr><td><b>${esc(c.field)}</b></td><td>${esc(c.old||"فارغ")}</td><td style="color:var(--ok);font-weight:600">${esc(c.new||"فارغ")}</td></tr>`).join("")}
+    </table></div>
+  `);
+}
+
+async function uploadAttachmentToDrive(fid, inp){
+  const file = inp.files?.[0]; if(!file) return;
+  const f = famById(fid);
+  const owner = document.getElementById("attOwner").value;
+  const url = state.settings.driveWebhookUrl;
+  if(!url){
+    inp.value = "";
+    return toast("أضف رابط Google Apps Script في الإعدادات أولاً لتفعيل الرفع على Drive.", "err", 5500);
+  }
+  toast("جاري رفع الملف إلى Google Drive...", "info", 3000);
+  try{
+    const base64Data = await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result).split(",")[1] || "");
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+    const res = await fetch(url, {
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify({familyCode:f.code, fileName:file.name, mimeType:file.type, base64Data})
+    });
+    const data = await res.json();
+    if(!data.ok) throw new Error(data.error || "فشل الرفع");
+    f.attachments = f.attachments || [];
+    f.attachments.push({id:data.fileId, owner, name:data.name, url:data.url, at:today()});
+    logFam(f, `رفع مرفق على Drive: ${data.name}`);
+    saveState(); render();
+    toast("تم رفع المرفق على Google Drive.", "ok", 3500);
+  }catch(e){
+    toast("فشل الرفع لـ Drive: " + e.message, "err", 6000);
+  }finally{ inp.value = ""; }
+}
+function delAttachment(fid, idx){
+  const f = famById(fid);
+  const a = f.attachments.splice(idx,1)[0];
+  logFam(f, `حذف رابط مرفق: ${a?.name||""}`);
+  saveState(); render();
+}
+
 function saveFamilyForm(id){
+  if(!hasPerm("editFam")) return toast("ليس لديك صلاحية التعديل.", "err", 4000);
   const f = famById(id);
   const hName = document.getElementById("h_name").value.trim();
-  const hNid = document.getElementById("h_nid").value.trim();
+  const hNid = arToEn(document.getElementById("h_nid").value).replace(/\D/g,"");
   const hStatus = document.getElementById("h_status").value;
+  const hGender = parseNID(hNid)?.gender || document.getElementById("h_gender").value;
   const wName = document.getElementById("w_name").value.trim();
-  const wNid = document.getElementById("w_nid").value.trim();
+  const wNid = arToEn(document.getElementById("w_nid").value).replace(/\D/g,"");
   const wStatus = document.getElementById("w_status").value;
+  const wGender = parseNID(wNid)?.gender || document.getElementById("w_gender").value;
   const area = document.getElementById("fm_area").value;
-  const phone = document.getElementById("fm_phone").value.trim();
+  const phone = arToEn(document.getElementById("fm_phone").value).replace(/\s+/g,"");
+  const dbNum = arToEn(document.getElementById("fm_dbNum").value).trim();
+  const addr = document.getElementById("fm_addr").value.trim();
+  const notes = document.getElementById("fm_notes").value.trim();
 
   const errs = [];
-  const warns = [];
-  if(!area) errs.push("• المنطقة إجبارية.");
-  if(hStatus!=="متوفي"){
-    if(!hName) errs.push("• اسم الزوج إجباري.");
-    if(!/^\d{14}$/.test(hNid)) errs.push("• الرقم القومي للزوج يجب أن يكون 14 رقمًا بالضبط.");
-  }else{
-    if(!wName) errs.push("• اسم الزوجة إجباري لأن الزوج متوفي.");
-    if(wStatus!=="متوفية" && !/^\d{14}$/.test(wNid)) errs.push("• الرقم القومي للزوجة يجب أن يكون 14 رقمًا.");
+  if(!area) errs.push("• يجب اختيار المنطقة أولًا.");
+  if(hStatus !== "متوفي"){
+    if(!hName) errs.push("• اسم الزوج (رب الأسرة) إجباري.");
+    if(!hNid || !parseNID(hNid)) errs.push("• الرقم القومي للزوج غير صحيح (14 رقم صحيح).");
+  } else {
+    if(!wName) errs.push("• اسم الزوجة (ربة الأسرة) إجباري لأن الزوج متوفي.");
+    if(wStatus !== "متوفية" && !parseNID(wNid)) errs.push("• الرقم القومي للزوجة غير صحيح.");
   }
-  if(wNid && wStatus!=="متوفية" && !/^\d{14}$/.test(wNid)) errs.push("• الرقم القومي للزوجة يجب أن يكون 14 رقمًا.");
+  if(wNid && wStatus!=="متوفية" && !parseNID(wNid)) errs.push("• الرقم القومي للزوجة غير صحيح.");
   if(hNid && wNid && hNid===wNid) errs.push("• الرقم القومي للزوج والزوجة متطابق.");
+  if(phone && !/^01[0125]\d{8}$/.test(phone)) errs.push("• رقم التليفون غير صحيح (يجب أن يبدأ بـ 010/011/012/015 ويتكون من 11 رقم).");
 
-  // Check duplicate NID in other families (spouses)
   state.families.forEach(other=>{
     if(other.id===id) return;
     if(hNid && (other.husband?.nid===hNid || other.wife?.nid===hNid)) errs.push(`• الرقم القومي للزوج مسجل بالفعل في أسرة: ${headName(other)}`);
     if(wNid && (other.husband?.nid===wNid || other.wife?.nid===wNid)) errs.push(`• الرقم القومي للزوجة مسجل بالفعل في أسرة: ${headName(other)}`);
-    if(phone && other.phone===phone) warns.push(`• رقم التليفون مكرر مع أسرة: ${headName(other)}`);
   });
 
-  // Validate children NIDs if entered
-  (f.children||[]).forEach((c,i)=>{
-    if(c.nid && !/^\d{14}$/.test(c.nid)) errs.push(`• الرقم القومي للفرد (${c.name||i+1}) يجب أن يكون 14 رقمًا.`);
-    if(!c.nid) warns.push(`• الفرد (${c.name||i+1}) بدون رقم قومي.`);
-  });
+  if(errs.length) return toast("أخطاء تمنع الحفظ:\n" + errs.join("\n"), "err", 7500);
 
-  if(errs.length) return toast("أخطاء تمنع الحفظ:\n" + errs.join("\n"), "err", 7000);
+  // Track exact field changes
+  const changes = [];
+  const track = (field, oldVal, newVal) => {
+    const o = String(oldVal??"").trim(), n = String(newVal??"").trim();
+    if(o !== n) changes.push({field, old:o, new:n});
+  };
+  track("المنطقة", f.area, area);
+  track("رقم القاعدة", f.dbNum, dbNum);
+  track("التليفون", f.phone, phone);
+  track("العنوان", f.address, addr);
+  track("ملاحظات", f.notes, notes);
+  track("اسم الزوج", f.husband?.name, hName);
+  track("الرقم القومي للزوج", f.husband?.nid, hNid);
+  track("حالة الزوج", f.husband?.status, hStatus);
+  track("اسم الزوجة", f.wife?.name, wName);
+  track("الرقم القومي للزوجة", f.wife?.nid, wNid);
+  track("حالة الزوجة", f.wife?.status, wStatus);
 
-  // Auto-transfer from parents if child married
-  const movedNotes = [];
-  state.families.forEach(other=>{
-    if(other.id===id) return;
-    const before = (other.children||[]).length;
-    other.children = (other.children||[]).filter(c=>{
-      const match = (hNid && c.nid===hNid) || (wNid && c.nid===wNid);
-      if(match){
-        movedNotes.push(`تم نقل (${c.name}) تلقائيًا من أسرة ${headName(other)} بسبب الزواج`);
-        logFam(other, `نقل تلقائي: (${c.name}) انتقل إلى أسرة ${hName||wName}`);
-      }
-      return !match;
-    });
-  });
+  f.dbNum = dbNum; f.area = area; f.phone = phone; f.address = addr; f.notes = notes;
+  f.husband = {name:hName, nid:hNid, status:hStatus, gender:hGender, job:document.getElementById("h_job").value.trim(), health:document.getElementById("h_health").value.trim()};
+  f.wife = {name:wName, nid:wNid, status:wStatus, gender:wGender, job:document.getElementById("w_job").value.trim(), health:document.getElementById("w_health").value.trim()};
 
-  f.dbNum = document.getElementById("fm_dbNum").value.trim();
-  f.area = area; f.phone = phone;
-  f.housing = document.getElementById("fm_housing").value.trim();
-  f.address = document.getElementById("fm_addr").value.trim();
-  f.notes = document.getElementById("fm_notes").value.trim();
-  f.husband = {name:hName, nid:hNid, status:hStatus, job:document.getElementById("h_job").value.trim(), health:document.getElementById("h_health").value.trim()};
-  f.wife = {name:wName, nid:wNid, status:wStatus, job:document.getElementById("w_job").value.trim(), health:document.getElementById("w_health").value.trim()};
-
-  logFam(f, "تعديل بيانات الأسرة" + (movedNotes.length?" — "+movedNotes.join("، "):""));
-  state.ui.famEdit=false; state.ui.dirty=false;
+  if(state.ui.newFamDraft){
+    logFam(f, "إنشاء ملف أسرة جديد", changes);
+  } else {
+    logFam(f, `تعديل بيانات الأسرة (${changes.length} حقل)`, changes);
+  }
+  state.ui.newFamDraft = false;
+  state.ui.famEdit = false;
+  state.ui.dirty = false;
   saveState(); render();
-  toast("تم حفظ بيانات الأسرة بنجاح." + (movedNotes.length?"\n"+movedNotes.join("\n"):"") + (warns.length?"\nتنبيه:\n"+warns.join("\n"):""), "ok", warns.length||movedNotes.length?6000:3000);
+  toast("تم حفظ بيانات الأسرة بنجاح.", "ok", 3000);
 }
 
 function addChildRow(fid){
   const f = famById(fid);
-  f.children.push({id:uid("c"), name:"", rel:"ابن", nid:"", status:"أعزب", job:"", health:""});
+  f.children.push({id:uid("c"), name:"", rel:"ابن", nid:"", gender:"", status:"أعزب", job:"", health:""});
   state.ui.dirty = true; render();
 }
 function updateChild(fid, i, k, val){ const f=famById(fid); if(f?.children[i]) f.children[i][k]=val; state.ui.dirty=true; }
 function deleteChild(fid, i){
   const f=famById(fid); const c=f.children.splice(i,1)[0];
-  logFam(f, "حذف الفرد: "+(c?.name||"بدون اسم")); saveState(); render();
-}
-
-function addAttachment(fid, inp){
-  const file = inp.files[0]; if(!file) return;
-  const f = famById(fid);
-  const owner = document.getElementById("attOwner").value;
-  const r = new FileReader();
-  r.onload = () => {
-    f.attachments.push({id:uid("att"), owner, name:file.name, data:r.result});
-    logFam(f, `إضافة مرفق (${file.name}) لـ ${owner}`);
-    saveState(); render(); toast("تم حفظ المرفق محليًا.", "ok", 3000);
-  };
-  r.readAsDataURL(file);
-}
-function delAttachment(fid, idx){
-  const f=famById(fid); f.attachments.splice(idx,1);
+  logFam(f, "حذف الفرد: "+(c?.name||"بدون اسم"), [{field:"الأولاد", old:c?.name||"", new:"محذوف"}]);
   saveState(); render();
 }
+function archiveChild(fid,i){
+  if(!hasPerm("editFam")) return;
+  const why=(prompt("سبب الأرشفة؟")||"").trim(); if(!why) return toast("يجب كتابة السبب.", "err", 4000);
+  const f=famById(fid), c=f.children.splice(i,1)[0];
+  (f.archivedChildren=f.archivedChildren||[]).push({...c,why,by:state.currentUser,at:today()});
+  logFam(f, "أرشفة: "+(c.name||"بدون اسم")+" — "+why); saveState(); render();
+}
+function setStatus(id,s){
+  if(!hasPerm("editFam")) return toast("ليس لديك صلاحية.", "err", 4000);
+  const f=famById(id); const why = s==="منتظمة" ? "" : prompt("سبب تغيير الحالة؟");
+  if(why===null) return render();
+  const old = fst(f); f.fstatus=s;
+  logFam(f, "تغيير حالة الأسرة", [{field:"الحالة", old, new:s+(why?" ("+why+")":"")}]);
+  saveState(); render();
+}
+function delFamily(id){
+  if(!hasPerm("delFam")) return toast("ليس لديك صلاحية حذف الأسر.", "err", 4000);
+  if(!confirm("حذف الأسرة نهائيًا؟")) return;
+  const f=famById(id);
+  addAudit("حذف أسرة", `${f.code} — ${headName(f)}`, [{field:"الأسرة", old:headName(f), new:"محذوفة"}]);
+  state.families = state.families.filter(x=>x.id!==id);
+  state.needs = (state.needs||[]).filter(n=>n.familyId!==id);
+  state.ui.openFamId=null; saveState(); render();
+}
+function restoreFam(id){
+  if(!hasPerm("editFam")) return;
+  const f=famById(id); f.fstatus="منتظمة";
+  logFam(f, "إرجاع الأسرة إلى منتظمة"); saveState(); render();
+}
+function restoreChild(fid,i){
+  if(!hasPerm("editFam")) return;
+  const f=famById(fid), {why,by,at,...c}=f.archivedChildren[i];
+  f.archivedChildren.splice(i,1); f.children.push(c);
+  logFam(f, "إرجاع من الأرشيف: "+c.name); saveState(); render();
+}
+function newNeed(id){
+  const t=document.getElementById("needTxt").value.trim(); if(!t) return toast("اكتب الاحتياج.", "err");
+  state.needs = state.needs || [];
+  state.needs.unshift({id:uid("need"),familyId:id,type:"احتياج",details:t,status:"جديد",date:today()});
+  logFam(famById(id),"إضافة احتياج: "+t); saveState(); render();
+}
+function doneNeed(nid){ const x=state.needs.find(n=>n.id===nid); x.status="تم التنفيذ"; x.doneAt=today(); logFam(famById(x.familyId),"تم تنفيذ: "+x.details); saveState(); render(); }
+function undoNeed(nid){ const x=state.needs.find(n=>n.id===nid); x.status="جديد"; delete x.doneAt; logFam(famById(x.familyId),"تراجع عن تنفيذ: "+x.details); saveState(); render(); }
+function delNeed(nid){ if(!confirm("حذف الاحتياج؟")) return; const x=state.needs.find(n=>n.id===nid); logFam(famById(x.familyId),"حذف احتياج: "+x.details); state.needs=state.needs.filter(n=>n!==x); saveState(); render(); }
+const needBtns = n => (n.status==="تم التنفيذ"?`<span class="badge ok">تم التنفيذ</span> <button onclick="undoNeed('${n.id}')">تراجع</button>`:`<button onclick="doneNeed('${n.id}')">تم التنفيذ</button>`)+` <button class="badb" onclick="delNeed('${n.id}')">حذف</button>`;
+function stList(s){
+  const fams=state.families.filter(f=>fst(f)===s);
+  const kids=s==="أرشيف"?state.families.flatMap(f=>(f.archivedChildren||[]).map((c,i)=>({f,c,i}))):[];
+  return `<div class="sec-card no-print"><div class="sec-title">${s}</div>${fams.map(f=>`<p style="margin:4px 0"><button onclick="openFamily('${f.id}','blessings')">${esc(f.code)} - ${esc(headName(f))}</button> ${s!=="منتظمة"?`<button class="okb" onclick="restoreFam('${f.id}')">إرجاع</button>`:""}</p>`).join("")||"<p>لا توجد أسر.</p>"}${kids.length?`<div class="sec-title" style="margin-top:10px">أبناء مؤرشفين</div>${kids.map(({f,c,i})=>`<p>${esc(c.name)} (${esc(f.code)}) - ${esc(c.why)} <button class="okb" onclick="restoreChild('${f.id}',${i})">إرجاع</button></p>`).join("")}`:""}</div>`;
+}
 
-/* Case Study Tab inside Family */
+/* Case Study Tab */
 function renderCaseStudyTab(f){
   const cs = f.caseStudy || {};
-  const miss = missingBasics(f);
   return `
   <div class="sec-card">
-    <div class="sec-title">
-      <span>استمارة بحث حالة: ${esc(headName(f))}</span>
-      <span class="badge ${f.caseStudy?.date?'ok':'warn'}">${f.caseStudy?.date?'تم البحث':'لم يتم البحث'}</span>
-    </div>
-    ${miss.length?`<div class="alert-box"><b>تنبيه نقص بيانات أساسية بالأسرة:</b> ${esc(miss.join("، "))}</div>`:""}
+    <div class="sec-title"><span>استمارة بحث حالة: ${esc(headName(f))}</span><span class="badge ${f.caseStudy?.date?'ok':'warn'}">${f.caseStudy?.date?'تم البحث':'لم يتم البحث'}</span></div>
     <div class="grid2">
       ${state.settings.caseFields.map(cf=>`
         <label>${esc(cf.label)}
-          ${cf.type==="textarea"
-            ? `<textarea id="cs_${cf.id}">${esc(cs[cf.id]||"")}</textarea>`
-            : `<input type="${cf.type==='date'?'date':'text'}" id="cs_${cf.id}" value="${esc(cs[cf.id]||"")}">`}
+          ${cf.type==="textarea"?`<textarea id="cs_${cf.id}">${esc(cs[cf.id]||"")}</textarea>`:`<input type="${cf.type==='date'?'date':'text'}" id="cs_${cf.id}" value="${esc(cs[cf.id]||"")}">`}
         </label>
       `).join("")}
     </div>
     <div class="row no-print">
       <button class="okb" onclick="saveCaseStudy('${f.id}')">💾 حفظ بحث الحالة</button>
-      <button onclick="printCaseOnly('${f.id}')">🖨️ طباعة استمارة البحث منفردة A4</button>
     </div>
   </div>`;
 }
 function saveCaseStudy(fid){
   const f = famById(fid);
   f.caseStudy = f.caseStudy || {};
+  const changes = [];
   state.settings.caseFields.forEach(cf=>{
     const el = document.getElementById("cs_"+cf.id);
-    if(el) f.caseStudy[cf.id] = el.value.trim();
+    if(el){
+      const n = arToEn(el.value).trim();
+      if(String(f.caseStudy[cf.id]||"") !== n) changes.push({field:cf.label, old:f.caseStudy[cf.id]||"", new:n});
+      f.caseStudy[cf.id] = n;
+    }
   });
   if(!f.caseStudy.date) f.caseStudy.date = today();
   if(!f.caseStudy.researcher) f.caseStudy.researcher = state.currentUser || "باحث";
-  logFam(f, "تحديث وحفظ استمارة بحث الحالة");
+  logFam(f, "تحديث بحث الحالة", changes);
   saveState(); render(); toast("تم حفظ بحث الحالة.", "ok", 3000);
-}
-function printCaseOnly(fid){
-  const f = famById(fid); const cs = f.caseStudy || {};
-  const w = window.open("","_blank");
-  if(!w) return toast("اسمح بالنوافذ المنبثقة للطباعة أو استخدم طباعة المتصفح.", "err", 5000);
-  w.document.write(`<html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>بحث حالة - ${esc(headName(f))}</title>
-    <style>body{font-family:Tahoma,Arial,sans-serif;padding:20px;line-height:1.8}h2{margin:0;color:#7a1318}.row{border:1px solid #ccc;padding:8px;margin:6px 0;border-radius:6px}.sig{display:flex;justify-content:space-between;margin-top:40px}</style></head>
-    <body><h2>${esc(state.settings.title)}</h2><div>${esc(state.settings.subtitle)}</div><hr>
-    <h3>استمارة بحث حالة — ${esc(headName(f))} (${esc(f.code)})</h3>
-    <div><b>المنطقة:</b> ${esc(f.area)} | <b>العنوان:</b> ${esc(f.address)} | <b>التليفون:</b> ${esc(f.phone)}</div>
-    ${state.settings.caseFields.map(cf=>`<div class="row"><b>${esc(cf.label)}:</b> ${esc(cs[cf.id]||"")}</div>`).join("")}
-    <div class="sig"><div>توقيع الباحث: ........................</div><div>توقيع أمين الخدمة: ........................</div></div>
-    <script>window.print()<\/script></body></html>`);
-  w.document.close();
 }
 
 /* ================= CASES VIEW ================= */
@@ -925,28 +1094,24 @@ function viewCases(v){
   <section class="panel">
     <div class="panel-head"><h2>أبحاث الحالة (${state.families.filter(f=>f.caseStudy?.date).length} من ${state.families.length})</h2></div>
     <div class="cards">
-      ${state.families.map(f=>{
-        const miss = missingBasics(f);
-        return `<div class="fcard" onclick="openFamily('${f.id}','case')">
+      ${state.families.map(f=>`
+        <div class="fcard" onclick="openFamily('${f.id}','case')">
           <b>${esc(headName(f))}</b>
-          <small>${esc(f.code)} · ${esc(f.area)}</small>
-          <div style="margin-top:5px;display:flex;gap:5px;flex-wrap:wrap">
-            ${f.caseStudy?.date?`<span class="badge ok">تم (${esc(f.caseStudy.date)})</span>`:'<span class="badge warn">لم يتم البحث</span>'}
-            ${miss.length?`<span class="badge bad">بيانات ناقصة</span>`:''}
-          </div>
-        </div>`;
-      }).join("")}
+          <small>${esc(f.code)} · ${esc(f.area||"-")}</small>
+          <div style="margin-top:5px">${f.caseStudy?.date?`<span class="badge ok">تم (${esc(f.caseStudy.date)})</span>`:'<span class="badge warn">لم يتم البحث</span>'}</div>
+        </div>`).join("")}
     </div>
   </section>`;
 }
 
-/* ================= SHEETS LIST & DETAIL ================= */
+/* ================= SHEETS LIST & DETAIL (Custom Columns + Excel Upload) ================= */
 function viewSheetsList(v){
   v.innerHTML = `
   <section class="panel">
     <div class="panel-head"><h2>الكشوفات والتوزيعات</h2></div>
     <div class="row no-print">
-      <button class="p" onclick="openNewSheetModal()">+ إنشاء كشف باسم جديد</button>
+      ${hasPerm("editSheets")?`<button class="p" onclick="openNewSheetModal()">+ إنشاء كشف باسم جديد</button>`:""}
+      ${hasPerm("importExport")?`<button class="g" onclick="openImportSheetExcelModal()">📤 رفع ملف Excel ككشف جديد</button>`:""}
     </div>
     <div class="cards">
       ${state.sheets.map(sh=>{
@@ -957,7 +1122,7 @@ function viewSheetsList(v){
         return `<div class="fcard" onclick="openSheetPrompt('${sh.id}')">
           <b>${esc(sh.title)}</b>
           <small>آخر شهر: ${lastM}</small>
-          <small>عدد المخدومين: ${items.length} · الإجمالي: ${sum.toLocaleString("ar-EG")} ج</small>
+          <small>عدد الصفوف: ${items.length} · الإجمالي: ${sum.toLocaleString("ar-EG")} ج</small>
         </div>`;
       }).join("")}
     </div>
@@ -972,7 +1137,7 @@ function openSheetPrompt(sid){
     <label>اختر الشهر<input type="month" id="pickMonth" value="${m}"></label>
     <div class="row">
       <button class="p" onclick="openSheet('${sid}', document.getElementById('pickMonth').value)">فتح الكشف</button>
-      <button class="g" onclick="cloneSheetMonth('${sid}', document.getElementById('pickMonth').value)">إنشاء نفس الكشف لشهر جديد (بنفس الأسماء)</button>
+      <button class="g" onclick="cloneSheetMonth('${sid}', document.getElementById('pickMonth').value)">نسخ الأسماء لشهر جديد</button>
     </div>
   `);
 }
@@ -981,16 +1146,34 @@ function openSheet(sid, month){
   const sh = state.sheets.find(s=>s.id===sid);
   sh.months[month] = sh.months[month] || [];
   state.ui.nav="sheets"; state.ui.openSheetId=sid; state.ui.openMonth=month; state.ui.sheetEdit=false; state.ui.sheetSearch="";
-  saveState(); render();
+  render();
 }
 function cloneSheetMonth(sid, newMonth){
   const sh = state.sheets.find(s=>s.id===sid);
   const months = Object.keys(sh.months||{}).sort();
   const srcMonth = months[months.length-1];
   const src = srcMonth ? sh.months[srcMonth] : [];
-  sh.months[newMonth] = src.map(x=>({famId:x.famId, displayName:x.displayName, amount:0, qty:x.qty||"", note:"", received:false, by:state.currentUser||"خادم", date:today()}));
-  openSheet(sid, newMonth);
-  toast("تم نقل الأسماء لشهر "+newMonth+" والمبالغ مفرغة.", "ok", 4000);
+  sh.months[newMonth] = src.filter(x=>!x.famId || active(x.famId)).map(x=>({...x, amount:0, received:false, by:state.currentUser||"خادم", date:today()}));
+  saveState(); openSheet(sid, newMonth);
+  toast("تم نقل الأسماء لشهر "+newMonth, "ok", 3500);
+}
+
+function sheetCellVal(col, it, idx, f){
+  if(col.key==="_idx") return idx+1;
+  if(col.key==="code") return f.dbNum || f.code || "";
+  if(col.key==="hName") return f.husband?.name || "";
+  if(col.key==="hNid") return f.husband?.status==="متوفي" ? "متوفى" : (f.husband?.nid || "");
+  if(col.key==="wName") return f.wife?.name || "";
+  if(col.key==="wNid") return f.wife?.status==="متوفية" ? "متوفية" : (f.wife?.nid || "");
+  if(col.key==="phone") return f.phone || "";
+  if(col.key==="displayName") return it.displayName || headName(f);
+  if(col.key==="area") return f.area || "";
+  if(col.key==="amount") return +it.amount || 0;
+  if(col.key==="qty") return it.qty || "";
+  if(col.key==="note") return it.note || "";
+  if(col.key==="sign") return "";
+  if(col.key==="received") return it.received;
+  return it.extra?.[col.key] ?? "";
 }
 
 function viewSheetDetail(v){
@@ -998,11 +1181,11 @@ function viewSheetDetail(v){
   if(!sh){ state.ui.openSheetId=null; return viewSheetsList(v); }
   const month = state.ui.openMonth || curMonth();
   const allItems = sh.months[month] || [];
-  const q = (state.ui.sheetSearch||"").trim().toLowerCase();
+  const q = arToEn(state.ui.sheetSearch||"").trim().toLowerCase();
   const items = allItems.filter(it=> !q || [it.displayName, it.note, famById(it.famId)?.code].join(" ").toLowerCase().includes(q));
   const sum = allItems.reduce((s,x)=>s+(+x.amount||0),0);
   const ed = !!state.ui.sheetEdit;
-  const mm = state.settings.marMarkosMeta;
+  const cols = defaultColsForSheet(sh).filter(c=>c.show!==false);
 
   v.innerHTML = `
   <section class="panel">
@@ -1011,71 +1194,76 @@ function viewSheetDetail(v){
       <button class="xbtn" onclick="state.ui.openSheetId=null;render()">×</button>
     </div>
 
-    <!-- Print-only Header -->
     <div class="print-only" style="margin-bottom:10px;text-align:center">
-      ${sh.marMarkos ? `
-        <h3 style="margin:0">كنيسة مار مرقس القبطية الأرثوذكسية بمصر الجديدة — كشف شنطة البركة (20%)</h3>
-        <div style="font-size:12px">عن شهر: ${month} | عدد الأسر: ${allItems.length} | الكنيسة: ${esc(mm.church)} — ${esc(mm.region)} — إيبارشية ${esc(mm.diocese)}</div>
-        <div style="font-size:12px">الأب الكاهن: ${esc(mm.priest)} (${esc(mm.priestPhone)}) | الخادم: ${esc(mm.servant)} (${esc(mm.servantPhone)})</div>
-      ` : (sh.customHeader ? `<div style="white-space:pre-line;font-weight:700">${esc(sh.customHeader)}</div>` : "")}
+      ${sh.customHeader ? `<div style="white-space:pre-line;font-weight:700">${esc(sh.customHeader)}</div>` : `<h3 style="margin:0">${esc(sh.title)} — ${month}</h3>`}
     </div>
 
     <div class="row no-print">
-      <button class="p" onclick="state.ui.sheetEdit=!state.ui.sheetEdit;render()">${ed?"إنهاء التعديل":"✏️ تعديل الكشف"}</button>
-      ${ed?`<button class="g" onclick="openAddMembersToSheet('${sh.id}','${month}')">+ إضافة مخدوم</button>`:""}
-      <button onclick="renameSheet('${sh.id}')">تغيير اسم الكشف</button>
+      ${hasPerm("editSheets")?`<button class="p" onclick="state.ui.sheetEdit=!state.ui.sheetEdit;render()">${ed?"إنهاء التعديل":"✏️ تعديل الكشف"}</button>`:""}
+      ${(ed && hasPerm("editSheets"))?`<button class="g" onclick="openAddMembersToSheet('${sh.id}','${month}')">+ إضافة مخدوم</button>`:""}
+      ${hasPerm("editSheets")?`<button onclick="openSheetColsModal('${sh.id}')">🧩 الأعمدة والعرض والارتفاع</button>`:""}
+      ${hasPerm("editSheets")?`<button onclick="renameSheet('${sh.id}')">تغيير اسم الكشف</button>`:""}
       <button onclick="editSheetHeader('${sh.id}')">تعديل رأس الجدول</button>
-      <button onclick="exportSheetCSV('${sh.id}','${month}')">تصدير Excel (CSV)</button>
+      ${hasPerm("importExport")?`<button onclick="exportSheetCSV('${sh.id}','${month}')">تصدير CSV</button>`:""}
       <button onclick="window.print()">طباعة A4</button>
     </div>
 
     <div class="row no-print">
       <input placeholder="بحث داخل الكشف..." value="${esc(state.ui.sheetSearch||"")}" oninput="state.ui.sheetSearch=this.value;render()" style="max-width:260px;margin:0">
-      <span class="badge info">عدد المخدومين: ${allItems.length}</span>
-      <span class="badge ok">إجمالي المبلغ: ${sum.toLocaleString("ar-EG")} ج</span>
+      <span class="badge info">العدد: ${allItems.length}</span>
+      <span class="badge ok">الإجمالي: ${sum.toLocaleString("ar-EG")} ج</span>
     </div>
 
     <div class="wrap">
       <table>
-        ${sh.marMarkos ? `
-          <tr><th>م</th><th>رقم الأسرة</th><th>اسم الزوج</th><th>الرقم القومي للزوج</th><th>اسم الزوجة</th><th>الرقم القومي للزوجة</th><th>التليفون</th><th>المبلغ</th><th>الإمضاء</th>${ed?'<th class="no-print">حذف</th>':''}</tr>
-          ${items.map((it,idx)=>{
-            const f = famById(it.famId) || {};
-            const hDisp = f.husband?.status==="متوفي" ? "متوفى" : (f.husband?.nid||"");
-            const wDisp = f.wife?.status==="متوفية" ? "متوفية" : (f.wife?.nid||"");
-            return `<tr>
-              <td>${idx+1}</td><td>${esc(f.dbNum||f.code||"")}</td><td>${esc(f.husband?.name||"")}</td><td>${esc(hDisp)}</td>
-              <td>${esc(f.wife?.name||"")}</td><td>${esc(wDisp)}</td><td>${esc(f.phone||"")}</td>
-              <td>${ed?`<input type="number" value="${it.amount||0}" onchange="updSheetItem('${sh.id}','${month}',${allItems.indexOf(it)},'amount',+this.value)" style="width:76px;margin:0">`:(+it.amount||0)}</td>
-              <td></td>
-              ${ed?`<td class="no-print"><button class="badb" style="padding:3px 7px" onclick="delSheetItem('${sh.id}','${month}',${allItems.indexOf(it)})">×</button></td>`:''}
-            </tr>`;
-          }).join("")}
-        ` : `
-          <tr><th>م</th><th>الاسم</th><th>المنطقة</th><th>المبلغ</th><th>الكمية</th><th>ملاحظات</th><th>استلام</th>${ed?'<th class="no-print">حذف</th>':''}</tr>
-          ${items.map((it,idx)=>{
-            const f = famById(it.famId) || {};
-            const ri = allItems.indexOf(it);
-            return `<tr>
-              <td>${idx+1}</td><td>${esc(it.displayName||headName(f))}</td><td>${esc(f.area||"")}</td>
-              <td>${ed?`<input type="number" value="${it.amount||0}" onchange="updSheetItem('${sh.id}','${month}',${ri},'amount',+this.value)" style="width:76px;margin:0">`:(+it.amount||0)}</td>
-              <td>${ed?`<input value="${esc(it.qty||"")}" onchange="updSheetItem('${sh.id}','${month}',${ri},'qty',this.value)" style="width:76px;margin:0">`:esc(it.qty||"")}</td>
-              <td>${ed?`<input value="${esc(it.note||"")}" onchange="updSheetItem('${sh.id}','${month}',${ri},'note',this.value)" style="width:110px;margin:0">`:esc(it.note||"")}</td>
-              <td><input type="checkbox" ${it.received?"checked":""} onchange="updSheetItem('${sh.id}','${month}',${ri},'received',this.checked)"></td>
-              ${ed?`<td class="no-print"><button class="badb" style="padding:3px 7px" onclick="delSheetItem('${sh.id}','${month}',${ri})">×</button></td>`:''}
-            </tr>`;
-          }).join("")}
-        `}
+        <tr>
+          ${cols.map(c=>`<th style="min-width:${c.width||80}px;width:${c.width||80}px;height:${c.height||34}px">${esc(c.label)}</th>`).join("")}
+          ${ed?'<th class="no-print">حذف</th>':''}
+        </tr>
+        ${items.map((it,idx)=>{
+          const f = famById(it.famId) || {};
+          const ri = allItems.indexOf(it);
+          return `<tr>
+            ${cols.map(c=>{
+              const val = sheetCellVal(c, it, idx, f);
+              const style = `min-width:${c.width||80}px;height:${c.height||34}px`;
+              if(c.key==="received"){
+                return `<td style="${style}"><input type="checkbox" ${val?"checked":""} onchange="updSheetItem('${sh.id}','${month}',${ri},'received',this.checked)"></td>`;
+              }
+              if(ed && ["amount","qty","note"].includes(c.key)){
+                return `<td style="${style}"><input value="${esc(val)}" onchange="updSheetItem('${sh.id}','${month}',${ri},'${c.key}',this.value)" style="margin:0;width:100%"></td>`;
+              }
+              if(ed && !c.builtIn){
+                return `<td style="${style}"><input value="${esc(val)}" onchange="updSheetExtra('${sh.id}','${month}',${ri},'${c.key}',this.value)" style="margin:0;width:100%"></td>`;
+              }
+              return `<td style="${style}">${esc(val)}</td>`;
+            }).join("")}
+            ${ed?`<td class="no-print"><button class="badb" style="padding:3px 7px" onclick="delSheetItem('${sh.id}','${month}',${ri})">×</button></td>`:''}
+          </tr>`;
+        }).join("")}
       </table>
     </div>
   </section>`;
 }
+
 function updSheetItem(sid,m,i,k,v){
   const sh=state.sheets.find(s=>s.id===sid);
-  if(sh?.months[m]?.[i]){ sh.months[m][i][k]=v; sh.months[m][i].by=state.currentUser||"خادم"; saveState(); }
+  if(!sh?.months[m]?.[i]) return;
+  if(k==="amount") v = +arToEn(v) || 0;
+  sh.months[m][i][k] = v;
+  sh.months[m][i].by = state.currentUser || "خادم";
+  saveState();
+}
+function updSheetExtra(sid,m,i,k,v){
+  const sh=state.sheets.find(s=>s.id===sid);
+  if(!sh?.months[m]?.[i]) return;
+  sh.months[m][i].extra = sh.months[m][i].extra || {};
+  sh.months[m][i].extra[k] = arToEn(v);
+  saveState();
 }
 function delSheetItem(sid,m,i){
-  const sh=state.sheets.find(s=>s.id===sid); sh.months[m].splice(i,1); saveState(); render();
+  const sh=state.sheets.find(s=>s.id===sid);
+  sh.months[m].splice(i,1); saveState(); render();
 }
 function renameSheet(sid){
   const sh=state.sheets.find(s=>s.id===sid);
@@ -1084,22 +1272,97 @@ function renameSheet(sid){
 }
 function editSheetHeader(sid){
   const sh=state.sheets.find(s=>s.id===sid);
-  const val=prompt("اكتب رأس الجدول الذي يظهر في الطباعة فقط (اتركه فارغًا لإخفائه):", sh.customHeader||"");
-  if(val!==null){ sh.customHeader=val; saveState(); toast("تم حفظ رأس الجدول للطباعة.", "ok", 3000); }
+  const val=prompt("اكتب رأس الجدول للطباعة:", sh.customHeader||"");
+  if(val!==null){ sh.customHeader=val; saveState(); toast("تم حفظ رأس الجدول.", "ok", 3000); }
 }
 
-/* Modals for Sheets & Blessings */
+/* Customize Columns Modal */
+function openSheetColsModal(sid){
+  const sh = state.sheets.find(s=>s.id===sid);
+  const cols = JSON.parse(JSON.stringify(defaultColsForSheet(sh)));
+  window._tmpCols = cols;
+  showModal(`
+    <div class="panel-head"><h2>تخصيص الأعمدة — ${esc(sh.title)}</h2><button class="xbtn" onclick="closeModal()">×</button></div>
+    <p style="font-size:.78rem;color:var(--mute);margin-top:0">حدد الأعمدة التي تظهر، وعدّل العرض والارتفاع (بالبكسل)، أو أضف عمود جديد.</p>
+    <div class="wrap"><table>
+      <tr><th>إظهار</th><th>اسم العمود</th><th>العرض (px)</th><th>الارتفاع (px)</th><th>حذف</th></tr>
+      ${cols.map((c,i)=>`<tr>
+        <td><input type="checkbox" ${c.show!==false?'checked':''} onchange="window._tmpCols[${i}].show=this.checked" style="width:auto;margin:0"></td>
+        <td><input value="${esc(c.label)}" onchange="window._tmpCols[${i}].label=this.value" style="margin:0;min-width:110px"></td>
+        <td><input type="number" value="${c.width||90}" onchange="window._tmpCols[${i}].width=+this.value||90" style="margin:0;width:70px"></td>
+        <td><input type="number" value="${c.height||34}" onchange="window._tmpCols[${i}].height=+this.value||34" style="margin:0;width:70px"></td>
+        <td>${c.builtIn?'-':`<button class="badb" style="padding:2px 6px" onclick="window._tmpCols.splice(${i},1);saveSheetCols('${sid}',true)">×</button>`}</td>
+      </tr>`).join("")}
+    </table></div>
+    <div class="row" style="margin-top:10px">
+      <input id="newColName" placeholder="اسم عمود جديد..." style="flex:1;margin:0">
+      <button onclick="const l=document.getElementById('newColName').value.trim();if(l){window._tmpCols.push({key:uid('col'),label:l,show:true,width:110,height:34,builtIn:false});saveSheetCols('${sid}',true);}">+ إضافة عمود</button>
+    </div>
+    <button class="p" style="width:100%;margin-top:8px" onclick="saveSheetCols('${sid}',false)">حفظ التغييرات</button>
+  `);
+}
+function saveSheetCols(sid, reopen){
+  const sh = state.sheets.find(s=>s.id===sid);
+  sh.customCols = window._tmpCols;
+  saveState();
+  if(reopen) return openSheetColsModal(sid);
+  closeModal(); render(); toast("تم تحديث أعمدة الكشف.", "ok", 3000);
+}
+
+/* Import Excel as a New Sheet */
+function openImportSheetExcelModal(){
+  showModal(`
+    <div class="panel-head"><h2>رفع ملف Excel ككشف جديد</h2><button class="xbtn" onclick="closeModal()">×</button></div>
+    <p style="font-size:.82rem;color:var(--mute)">ارفع أي ملف Excel (.xlsx / .csv) وسيقوم البرنامج بإنشاء كشف جديد بنفس الأعمدة والرأس والبيانات الموجودة في الملف.</p>
+    <label>اسم الكشف (اتركه فارغًا لاستخدام اسم الملف)<input id="exShTitle"></label>
+    <label>الشهر<input type="month" id="exShMonth" value="${curMonth()}"></label>
+    <input type="file" accept=".xlsx,.xls,.csv" onchange="handleImportSheetExcel(this)">
+  `);
+}
+function handleImportSheetExcel(inp){
+  const file = inp.files[0]; if(!file) return;
+  if(typeof XLSX === "undefined") return toast("مكتبة Excel لم تُحمّل بعد، تأكد من اتصال الإنترنت.", "err", 5000);
+  const title = document.getElementById("exShTitle").value.trim() || file.name.replace(/\.(xlsx|xls|csv)$/i,"");
+  const month = document.getElementById("exShMonth").value || curMonth();
+  const r = new FileReader();
+  r.onload = (e) => {
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:"array"});
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(ws, {header:1, defval:""});
+      if(!rows.length) return toast("الملف فارغ.", "err");
+      const headers = rows[0].map((h,i)=>String(h||`عمود ${i+1}`).trim());
+      const customCols = [{key:"_idx",label:"م",show:true,width:45,height:34,builtIn:true}];
+      headers.forEach((h,i)=> customCols.push({key:"c"+i, label:h, show:true, width:125, height:34, builtIn:false}));
+      const items = [];
+      for(let rIdx=1; rIdx<rows.length; rIdx++){
+        const row = rows[rIdx];
+        if(row.every(x=>String(x).trim()==="")) continue;
+        const extra = {};
+        headers.forEach((_,ci)=> extra["c"+ci] = arToEn(row[ci]));
+        items.push({famId:"", displayName:String(row[0]||""), amount:0, qty:"", note:"", received:false, by:state.currentUser||"استيراد", date:today(), extra});
+      }
+      const id = uid("sh");
+      state.sheets.unshift({id, title, marMarkos:false, customHeader:title, customCols, months:{[month]:items}});
+      addAudit("استيراد كشف Excel", `${title} (${items.length} صف)`);
+      saveState(); closeModal(); openSheet(id, month);
+      toast(`تم إنشاء الكشف (${title}) بـ ${items.length} صف.`, "ok", 4000);
+    }catch(err){ toast("تعذر قراءة الملف: " + err.message, "err", 5000); }
+  };
+  r.readAsArrayBuffer(file);
+}
+
 function openNewSheetModal(){
   showModal(`
     <div class="panel-head"><h2>إنشاء كشف جديد</h2><button class="xbtn" onclick="closeModal()">×</button></div>
-    <label>اسم الكشف<input id="nsTitle" placeholder="مثال: كشف رمضان / كشف طارئ"></label>
+    <label>اسم الكشف<input id="nsTitle" placeholder="مثال: كشف رمضان"></label>
     <label>الشهر<input type="month" id="nsMonth" value="${curMonth()}"></label>
     <div class="row">
       <button onclick="document.querySelectorAll('.nsFam').forEach(c=>c.checked=true)">تحديد الكل</button>
       <button onclick="document.querySelectorAll('.nsFam').forEach(c=>c.checked=false)">إلغاء التحديد</button>
     </div>
     <div style="max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">
-      ${state.families.map(f=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" class="nsFam" value="${f.id}" style="width:auto;margin:0"> ${esc(headName(f))} (${esc(f.area)})</label>`).join("")}
+      ${state.families.filter(f=>fst(f)==="منتظمة").map(f=>`<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" class="nsFam" value="${f.id}" style="width:auto;margin:0"> ${esc(headName(f))} (${esc(f.area||"-")})</label>`).join("")}
     </div>
     <button class="p" style="margin-top:10px;width:100%" onclick="createNewSheet()">إنشاء وفتح الكشف</button>
   `);
@@ -1110,17 +1373,18 @@ function createNewSheet(){
   if(!title) return toast("اكتب اسم الكشف.", "err", 4000);
   const ids=[...document.querySelectorAll(".nsFam:checked")].map(c=>c.value);
   const id=uid("sh");
-  state.sheets.unshift({id, title, marMarkos:false, customHeader:"", months:{[month]: ids.map(fid=>{const f=famById(fid); return {famId:fid, displayName:headName(f), amount:0, qty:"", note:"", received:false, by:state.currentUser||"خادم", date:today()};})}});
-  closeModal(); openSheet(id, month); toast("تم إنشاء الكشف.", "ok", 3000);
+  state.sheets.unshift({id, title, marMarkos:false, customHeader:"", customCols:null, months:{[month]: ids.map(fid=>{const f=famById(fid); return {famId:fid, displayName:headName(f), amount:0, qty:"", note:"", received:false, by:state.currentUser||"خادم", date:today()};})}});
+  addAudit("إنشاء كشف", title);
+  saveState(); closeModal(); openSheet(id, month); toast("تم إنشاء الكشف.", "ok", 3000);
 }
 function openAddMembersToSheet(sid, month){
   const sh=state.sheets.find(s=>s.id===sid);
   const exists=new Set((sh.months[month]||[]).map(x=>x.famId));
-  const avail=state.families.filter(f=>!exists.has(f.id));
+  const avail=state.families.filter(f=>fst(f)==="منتظمة" && !exists.has(f.id));
   showModal(`
     <div class="panel-head"><h2>إضافة مخدوم للكشف</h2><button class="xbtn" onclick="closeModal()">×</button></div>
     <div style="max-height:260px;overflow:auto">
-      ${avail.length?avail.map(f=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="addF" value="${f.id}" style="width:auto;margin:0">${esc(headName(f))} (${esc(f.area)})</label>`).join(""):`<p>كل الأسر مضافة بالفعل.</p>`}
+      ${avail.length?avail.map(f=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" class="addF" value="${f.id}" style="width:auto;margin:0">${esc(headName(f))}</label>`).join(""):`<p>كل الأسر المنتظمة مضافة.</p>`}
     </div>
     <button class="p" style="margin-top:10px;width:100%" onclick="commitAddMembers('${sid}','${month}')">إضافة المحدد</button>
   `);
@@ -1131,20 +1395,21 @@ function commitAddMembers(sid,month){
     const f=famById(c.value);
     sh.months[month].push({famId:f.id, displayName:headName(f), amount:0, qty:"", note:"", received:false, by:state.currentUser||"خادم", date:today()});
   });
-  closeModal(); saveState(); render(); toast("تمت الإضافة للكشف.", "ok", 3000);
+  saveState(); closeModal(); render(); toast("تمت الإضافة للكشف.", "ok", 3000);
 }
 function openQuickBlessing(){
   if(!state.families.length) return toast("أضف أسرة أولًا.", "err");
   openAddBlessingModal(state.families[0].id, true);
 }
 function openAddBlessingModal(fid, allowPickFam=false){
+  if(!allowPickFam && !active(fid)) return toast("الأسرة مجمدة أو مؤرشفة.", "err", 4000);
   showModal(`
     <div class="panel-head"><h2>إضافة بركة جديدة</h2><button class="xbtn" onclick="closeModal()">×</button></div>
-    ${allowPickFam?`<label>اختر الأسرة<select id="blFam">${state.families.map(f=>`<option value="${f.id}" ${f.id===fid?'selected':''}>${esc(headName(f))} (${esc(f.code)})</option>`).join("")}</select></label>`:`<input type="hidden" id="blFam" value="${fid}">`}
-    <label>اختر الكشف / التوزيعة<select id="blSheet">${state.sheets.map(s=>`<option value="${s.id}">${esc(s.title)}</option>`).join("")}</select></label>
+    ${allowPickFam?`<label>اختر الأسرة<select id="blFam">${state.families.filter(f=>fst(f)==="منتظمة").map(f=>`<option value="${f.id}" ${f.id===fid?'selected':''}>${esc(headName(f))} (${esc(f.code)})</option>`).join("")}</select></label>`:`<input type="hidden" id="blFam" value="${fid}">`}
+    <label>اختر الكشف<select id="blSheet">${state.sheets.map(s=>`<option value="${s.id}">${esc(s.title)}</option>`).join("")}</select></label>
     <label>الشهر<input type="month" id="blMonth" value="${curMonth()}"></label>
     <div class="grid2">
-      <label>المبلغ (جنيه)<input type="number" id="blAmt" value="0"></label>
+      <label>المبلغ (جنيه)<input id="blAmt" inputmode="numeric" value="0"></label>
       <label>الكمية<input id="blQty" placeholder="مثال: شنطة"></label>
     </div>
     <label>ملاحظات<input id="blNote"></label>
@@ -1158,174 +1423,242 @@ function saveBlessing(){
   const sh=state.sheets.find(s=>s.id===sid);
   const f=famById(fid);
   sh.months[m]=sh.months[m]||[];
-  if(sh.months[m].some(x=>x.famId===fid)){
-    return toast("تنبيه: هذه الأسرة استلمت نفس التوزيعة بالفعل في شهر "+m, "err", 6000);
-  }
-  sh.months[m].push({famId:fid, displayName:headName(f), amount:+document.getElementById("blAmt").value||0, qty:document.getElementById("blQty").value.trim(), note:document.getElementById("blNote").value.trim(), received:true, by:state.currentUser||"خادم", date:today()});
-  logFam(f, `إضافة بركة: ${sh.title} (${m})`);
-  closeModal(); saveState(); render(); toast("تمت إضافة البركة في الأسرة والكشف تلقائيًا.", "ok", 3500);
+  if(sh.months[m].some(x=>x.famId===fid)) return toast("الأسرة استلمت نفس التوزيعة في "+m, "err", 5000);
+  const amt = +arToEn(document.getElementById("blAmt").value) || 0;
+  sh.months[m].push({famId:fid, displayName:headName(f), amount:amt, qty:document.getElementById("blQty").value.trim(), note:document.getElementById("blNote").value.trim(), received:true, by:state.currentUser||"خادم", date:today()});
+  logFam(f, `إضافة بركة: ${sh.title} (${m}) بمبلغ ${amt} ج`);
+  saveState(); closeModal(); render(); toast("تمت إضافة البركة.", "ok", 3000);
 }
 
-/* ================= MORE / SUB-SECTIONS ================= */
+/* ================= MORE / INCOME / OPERATIONS / SERVANTS / SETTINGS ================= */
 function viewMore(v){
   v.innerHTML = `
   <section class="panel">
     <div class="panel-head"><h2>المزيد</h2></div>
     <div class="cards">
-      <div class="fcard" onclick="state.ui.nav='income';render()"><b>💰 كشف الواردات والتبرعات</b><small>تسجيل الوارد النقدي والعيني</small></div>
+      <div class="fcard" onclick="state.ui.nav='income';render()"><b>💰 كشف الواردات والمصروفات</b><small>تسجيل الوارد النقدي والعيني والمصروفات</small></div>
       <div class="fcard" onclick="state.ui.nav='operations';render()"><b>🗂️ الزيارات والاحتياجات والمهام</b><small>متابعة الأسر والطلبات والتكليفات</small></div>
       <div class="fcard" onclick="state.ui.nav='report';render()"><b>📊 التقرير الشهري للأب الكاهن</b><small>ملخص الأسر والوارد والمنصرف</small></div>
-      <div class="fcard" onclick="state.ui.nav='servants';render()"><b>👥 بيانات الخدام (حتى 10)</b><small>أسماء وصلاحيات وخدمات</small></div>
-      <div class="fcard" onclick="state.ui.nav='settings';render()"><b>⚙️ الإعدادات</b><small>اللوجو، العنوان، الألوان، المناطق، خانات البحث</small></div>
-      <div class="fcard" onclick="state.ui.nav='about';render()"><b>ℹ️ نبذة عن البرنامج</b><small>معلومات النسخة التجريبية والربط المستقبلي</small></div>
+      ${hasPerm("editSettings")?`<div class="fcard" onclick="state.ui.nav='servants';render()"><b>👥 بيانات الخدام والصلاحيات</b><small>إضافة، تعديل، تجميد، حذف وتحكم كامل بالصلاحيات</small></div>`:""}
+      <div class="fcard" onclick="state.ui.nav='settings';render()"><b>⚙️ الإعدادات وسجل النظام</b><small>اللوجو، Google Drive، المناطق، سجل العمليات</small></div>
+      <div class="fcard" onclick="state.ui.nav='about';render()"><b>ℹ️ نبذة عن البرنامج</b><small>معلومات النسخة</small></div>
     </div>
   </section>`;
 }
 
 function viewIncome(v){
-  const totalCash = state.income.reduce((s,x)=>s+(+x.amount||0),0);
+  const totalCash = (state.income||[]).reduce((s,x)=>s+(+x.amount||0),0);
   v.innerHTML = `
   <section class="panel">
-    <div class="panel-head"><h2>كشف الواردات</h2><button class="xbtn no-print" onclick="state.ui.nav='more';render()">×</button></div>
-    <div class="row no-print">
-      <button onclick="editTableHeader('income')">تعديل رأس الجدول</button>
-      <button onclick="exportIncomeCSV()">تصدير الوارد CSV</button><button onclick="exportExpensesCSV()">تصدير المصروفات CSV</button>
-      <button onclick="window.print()">طباعة A4</button>
-    </div>
+    <div class="panel-head"><h2>كشف الواردات والمصروفات</h2><button class="xbtn no-print" onclick="state.ui.nav='more';render()">×</button></div>
     <div class="sec-card no-print">
       <div class="grid3">
         <label>التاريخ<input type="date" id="iDate" value="${today()}"></label>
-        <label>المتبرع / المصدر<input id="iDonor"></label>
+        <label>المتبرع<input id="iDonor"></label>
         <label>البيان<input id="iDesc"></label>
         <label>الكمية<input id="iQty"></label>
-        <label>المبلغ (ج)<input type="number" id="iAmt" value="0"></label>
+        <label>المبلغ (ج)<input id="iAmt" inputmode="numeric" value="0"></label>
         <label>رقم الإيصال<input id="iRec"></label>
       </div>
       <button class="p" onclick="addIncome()">+ إضافة وارد</button>
     </div>
     <p><b>إجمالي الوارد النقدي:</b> <span class="badge ok">${totalCash.toLocaleString("ar-EG")} ج</span></p>
     <div class="wrap"><table>
-      <tr><th>التاريخ</th><th>المتبرع</th><th>البيان</th><th>الكمية</th><th>المبلغ</th><th>الإيصال</th><th class="no-print">حذف</th></tr>
-      ${state.income.map((x,i)=>`<tr><td>${esc(x.date)}</td><td>${esc(x.donor)}</td><td>${esc(x.desc)}</td><td>${esc(x.qty)}</td><td>${(+x.amount||0).toLocaleString("ar-EG")}</td><td>${esc(x.receipt)}</td><td class="no-print"><button class="badb" style="padding:2px 7px" onclick="state.income.splice(${i},1);saveState();render()">×</button></td></tr>`).join("")}
+      <tr><th>التاريخ</th><th>المتبرع</th><th>البيان</th><th>الكمية</th><th>المبلغ</th><th>الإيصال</th></tr>
+      ${(state.income||[]).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(x.donor)}</td><td>${esc(x.desc)}</td><td>${esc(x.qty)}</td><td>${(+x.amount||0).toLocaleString("ar-EG")}</td><td>${esc(x.receipt)}</td></tr>`).join("")}
     </table></div>
-    <div class="sec-card no-print" style="margin-top:14px">
-      <div class="sec-title">تسجيل مصروف جديد</div>
-      <div class="grid3">
-        <label>التاريخ<input type="date" id="eDate" value="${today()}"></label>
-        <label>بند المصروف<input id="eCategory" placeholder="إيجار، انتقالات، مساعدات..."></label>
-        <label>المستفيد / جهة الصرف<input id="ePayee"></label>
-        <label>البيان<input id="eDesc"></label>
-        <label>المبلغ بالجنيه<input type="number" min="0" step="0.01" id="eAmt"></label>
-        <label>رقم الإيصال / المستند<input id="eReceipt"></label>
-      </div>
-      <button class="p" onclick="addExpense()">+ تسجيل المصروف</button>
-    </div>
-    <p><b>إجمالي المصروفات:</b> <span class="badge warn">${(state.expenses||[]).reduce((a,x)=>a+(+x.amount||0),0).toLocaleString("ar-EG")} ج</span></p>
-    <div class="wrap"><table><tr><th>التاريخ</th><th>البند</th><th>جهة الصرف</th><th>البيان</th><th>المبلغ</th><th>المستند</th><th class="no-print">حذف</th></tr>
-    ${(state.expenses||[]).map((x,i)=>`<tr><td>${esc(x.date)}</td><td>${esc(x.category)}</td><td>${esc(x.payee)}</td><td>${esc(x.desc)}</td><td>${(+x.amount||0).toLocaleString("ar-EG")}</td><td>${esc(x.receipt)}</td><td class="no-print"><button class="badb" onclick="deleteExpense(${i})">×</button></td></tr>`).join("")}</table></div>
   </section>`;
 }
 function addIncome(){
-  const item={id:uid("inc"), date:document.getElementById("iDate").value, donor:document.getElementById("iDonor").value.trim()||"فاعل خير", desc:document.getElementById("iDesc").value.trim()||"-", qty:document.getElementById("iQty").value.trim(), amount:+document.getElementById("iAmt").value||0, receipt:document.getElementById("iRec").value.trim()};
-  state.income.unshift(item);
-  addAudit("إضافة وارد", `${item.donor} — ${item.desc} — ${item.amount} جنيه`);
-  saveState(); render(); toast("تم إضافة الوارد.", "ok", 3000);
+  const item={id:uid("inc"), date:document.getElementById("iDate").value, donor:document.getElementById("iDonor").value.trim()||"فاعل خير", desc:document.getElementById("iDesc").value.trim()||"-", qty:document.getElementById("iQty").value.trim(), amount:+arToEn(document.getElementById("iAmt").value)||0, receipt:arToEn(document.getElementById("iRec").value).trim()};
+  state.income.unshift(item); addAudit("إضافة وارد", `${item.donor} — ${item.amount} جنيه`); saveState(); render(); toast("تم إضافة الوارد.", "ok");
 }
 
-function familyOptions(selected=""){
-  return `<option value="">بدون ربط بأسرة</option>`+state.families.map(f=>`<option value="${f.id}" ${f.id===selected?"selected":""}>${esc(headName(f))} — ${esc(f.code)}</option>`).join("");
-}
-function familyLabel(id){const f=state.families.find(x=>x.id===id);return f?`${headName(f)} (${f.code})`:"غير مرتبط";}
 function viewOperations(v){
-  const openNeeds=(state.needs||[]).filter(x=>x.status!=="تم التنفيذ").length;
-  const openTasks=(state.tasks||[]).filter(x=>x.status!=="مكتملة").length;
-  v.innerHTML=`<section class="panel">
-    <div class="panel-head"><h2>الزيارات والاحتياجات والمهام</h2><button onclick="exportOperationsCSV()">تصدير السجلات CSV</button><button class="xbtn" onclick="state.ui.nav='more';render()">×</button></div>
-    <div class="kpis"><div class="kpi"><b>${(state.visits||[]).length}</b><small>الزيارات المسجلة</small></div><div class="kpi"><b>${openNeeds}</b><small>احتياجات مفتوحة</small></div><div class="kpi"><b>${openTasks}</b><small>مهام غير مكتملة</small></div></div>
-    <div class="sec-card"><div class="sec-title">تسجيل زيارة ميدانية</div><div class="grid3">
-      <label>الأسرة<select id="vFamily">${familyOptions()}</select></label><label>تاريخ الزيارة<input type="date" id="vDate" value="${today()}"></label><label>اسم الباحث / الخادم<input id="vResearcher" value="${esc(state.currentUser||"")}"></label>
-      <label>سبب الزيارة<input id="vReason" placeholder="متابعة دورية، طلب مساعدة..."></label><label>موعد المتابعة القادمة<input type="date" id="vNext"></label><label>ملخص الزيارة<textarea id="vNotes"></textarea></label>
-    </div><button class="p" onclick="addVisit()">حفظ الزيارة</button></div>
-    <div class="sec-card"><div class="sec-title">إضافة احتياج لأسرة</div><div class="grid3">
-      <label>الأسرة<select id="nFamily">${familyOptions()}</select></label><label>نوع الاحتياج<select id="nType"><option>مواد غذائية</option><option>مساعدة مالية</option><option>علاج</option><option>تعليم</option><option>إيجار سكن</option><option>ملابس</option><option>أجهزة منزلية</option><option>مساعدة طارئة</option><option>أخرى</option></select></label><label>الأولوية<select id="nPriority"><option>عاجل</option><option>مرتفع</option><option selected>متوسط</option><option>عادي</option></select></label>
-      <label>التاريخ<input type="date" id="nDate" value="${today()}"></label><label>القيمة التقديرية بالجنيه<input type="number" min="0" id="nValue"></label><label>تفاصيل الاحتياج<input id="nDetails"></label>
-    </div><button class="p" onclick="addNeed()">إضافة الاحتياج</button></div>
-    <div class="sec-card"><div class="sec-title">تسجيل مهمة أو تكليف</div><div class="grid3">
-      <label>عنوان المهمة<input id="tTitle"></label><label>المسؤول عنها<input id="tOwner"></label><label>تاريخ الاستحقاق<input type="date" id="tDue"></label><label>الأسرة المرتبطة (اختياري)<select id="tFamily">${familyOptions()}</select></label><label>تفاصيل المهمة<input id="tDetails"></label>
-    </div><button class="p" onclick="addTask()">إضافة المهمة</button></div>
-    <div class="sec-card"><div class="sec-title">سجل الاحتياجات</div><div class="wrap"><table><tr><th>التاريخ</th><th>الأسرة</th><th>الاحتياج</th><th>الأولوية</th><th>القيمة</th><th>الحالة</th><th>تحديث</th></tr>
-    ${(state.needs||[]).map((x,i)=>`<tr><td>${esc(x.date)}</td><td>${esc(familyLabel(x.familyId))}</td><td>${esc(x.type)} — ${esc(x.details)}</td><td>${esc(x.priority)}</td><td>${(+x.value||0).toLocaleString("ar-EG")}</td><td>${esc(x.status)}</td><td><select onchange="updateNeed(${i},this.value)"><option ${x.status==='جديد'?'selected':''}>جديد</option><option ${x.status==='قيد المتابعة'?'selected':''}>قيد المتابعة</option><option ${x.status==='تم التنفيذ'?'selected':''}>تم التنفيذ</option><option ${x.status==='مرفوض'?'selected':''}>مرفوض</option></select></td></tr>`).join("")||'<tr><td colspan="7">لا توجد احتياجات مسجلة.</td></tr>'}</table></div></div>
-    <div class="sec-card"><div class="sec-title">سجل الزيارات</div><div class="wrap"><table><tr><th>التاريخ</th><th>الأسرة</th><th>الباحث</th><th>سبب الزيارة</th><th>المتابعة القادمة</th><th>الملخص</th></tr>
-    ${(state.visits||[]).map(x=>`<tr><td>${esc(x.date)}</td><td>${esc(familyLabel(x.familyId))}</td><td>${esc(x.researcher)}</td><td>${esc(x.reason)}</td><td>${esc(x.nextDate)}</td><td>${esc(x.notes)}</td></tr>`).join("")||'<tr><td colspan="6">لا توجد زيارات مسجلة.</td></tr>'}</table></div></div>
-    <div class="sec-card"><div class="sec-title">المهام والتكليفات</div><div class="wrap"><table><tr><th>المهمة</th><th>المسؤول</th><th>الأسرة</th><th>الاستحقاق</th><th>الحالة</th><th>تحديث</th></tr>
-    ${(state.tasks||[]).map((x,i)=>`<tr><td>${esc(x.title)} — ${esc(x.details)}</td><td>${esc(x.owner)}</td><td>${esc(familyLabel(x.familyId))}</td><td>${esc(x.due)}</td><td>${esc(x.status)}</td><td><select onchange="updateTask(${i},this.value)"><option ${x.status==='جديدة'?'selected':''}>جديدة</option><option ${x.status==='جارية'?'selected':''}>جارية</option><option ${x.status==='مكتملة'?'selected':''}>مكتملة</option><option ${x.status==='متأخرة'?'selected':''}>متأخرة</option></select></td></tr>`).join("")||'<tr><td colspan="6">لا توجد مهام.</td></tr>'}</table></div></div>
-  </section>`;
+  v.innerHTML = `<section class="panel"><div class="panel-head"><h2>الزيارات والاحتياجات والمهام</h2><button class="xbtn" onclick="state.ui.nav='more';render()">×</button></div><p style="color:var(--mute)">إجمالي الزيارات: ${(state.visits||[]).length} · الاحتياجات: ${(state.needs||[]).length} · المهام: ${(state.tasks||[]).length}</p></section>`;
 }
-function addVisit(){const x={id:uid("vis"),familyId:document.getElementById("vFamily").value,date:document.getElementById("vDate").value,researcher:document.getElementById("vResearcher").value.trim(),reason:document.getElementById("vReason").value.trim(),nextDate:document.getElementById("vNext").value,notes:document.getElementById("vNotes").value.trim(),createdAt:new Date().toISOString()};if(!x.familyId||!x.date)return toast("اختر الأسرة وتاريخ الزيارة.","err");state.visits.unshift(x);addAudit("تسجيل زيارة",familyLabel(x.familyId));saveState();render();toast("تم حفظ الزيارة.","ok");}
-function addNeed(){const x={id:uid("need"),familyId:document.getElementById("nFamily").value,type:document.getElementById("nType").value,priority:document.getElementById("nPriority").value,date:document.getElementById("nDate").value,value:+document.getElementById("nValue").value||0,details:document.getElementById("nDetails").value.trim(),status:"جديد",createdAt:new Date().toISOString()};if(!x.familyId||!x.details)return toast("اختر الأسرة واكتب تفاصيل الاحتياج.","err");state.needs.unshift(x);addAudit("إضافة احتياج",familyLabel(x.familyId)+" — "+x.type);saveState();render();toast("تم تسجيل الاحتياج.","ok");}
-function updateNeed(i,status){const x=state.needs[i];if(!x)return;x.status=status;addAudit("تحديث احتياج",x.type+" — "+status);saveState();render();}
-function addTask(){const x={id:uid("task"),title:document.getElementById("tTitle").value.trim(),owner:document.getElementById("tOwner").value.trim(),due:document.getElementById("tDue").value,familyId:document.getElementById("tFamily").value,details:document.getElementById("tDetails").value.trim(),status:"جديدة",createdAt:new Date().toISOString()};if(!x.title)return toast("اكتب عنوان المهمة.","err");state.tasks.unshift(x);addAudit("إضافة مهمة",x.title);saveState();render();toast("تمت إضافة المهمة.","ok");}
-function updateTask(i,status){const x=state.tasks[i];if(!x)return;x.status=status;addAudit("تحديث مهمة",x.title+" — "+status);saveState();render();}
-function addExpense(){const x={id:uid("exp"),date:document.getElementById("eDate").value,category:document.getElementById("eCategory").value.trim(),payee:document.getElementById("ePayee").value.trim(),desc:document.getElementById("eDesc").value.trim(),amount:+document.getElementById("eAmt").value||0,receipt:document.getElementById("eReceipt").value.trim(),createdAt:new Date().toISOString()};if(!x.category||x.amount<=0)return toast("أدخل بند المصروف ومبلغًا صحيحًا.","err");state.expenses.unshift(x);addAudit("تسجيل مصروف",x.category+" — "+x.amount+" جنيه");saveState();render();toast("تم تسجيل المصروف.","ok");}
-function deleteExpense(i){if(!confirm("حذف المصروف؟"))return;const x=state.expenses.splice(i,1)[0];addAudit("حذف مصروف",x?.category||"");saveState();render();}
-
 function viewMonthlyReport(v){
   const cm = curMonth();
-  const inCash = state.income.filter(x=>(x.date||"").startsWith(cm)).reduce((s,x)=>s+(+x.amount||0),0);
-  const expensesCash = (state.expenses||[]).filter(x=>(x.date||"").startsWith(cm)).reduce((s,x)=>s+(+x.amount||0),0);
+  const inCash = (state.income||[]).filter(x=>(x.date||"").startsWith(cm)).reduce((s,x)=>s+(+x.amount||0),0);
   let outCash = 0; state.sheets.forEach(sh=>{ (sh.months[cm]||[]).forEach(it=>outCash+=(+it.amount||0)); });
-  outCash += expensesCash;
   v.innerHTML = `
   <section class="panel">
     <div class="panel-head"><h2>التقرير الشهري للأب الكاهن (${cm})</h2><button class="xbtn no-print" onclick="state.ui.nav='more';render()">×</button></div>
     <div class="kpis">
       <div class="kpi" style="--k:var(--main)"><b>${state.families.length}</b><small>إجمالي الأسر</small></div>
-      <div class="kpi" style="--k:var(--ok)"><b>${inCash.toLocaleString("ar-EG")}</b><small>الوارد النقدي</small></div>
-      <div class="kpi" style="--k:var(--bad)"><b>${outCash.toLocaleString("ar-EG")}</b><small>المنصرف والتكاليف النقدية</small></div>
+      <div class="kpi" style="--k:var(--ok)"><b>${inCash.toLocaleString("ar-EG")}</b><small>الوارد</small></div>
+      <div class="kpi" style="--k:var(--bad)"><b>${outCash.toLocaleString("ar-EG")}</b><small>المنصرف</small></div>
       <div class="kpi" style="--k:var(--info)"><b>${(inCash-outCash).toLocaleString("ar-EG")}</b><small>الباقي</small></div>
     </div>
     <button class="p no-print" onclick="window.print()">طباعة التقرير A4</button>
   </section>`;
 }
 
+/* ================= SERVANTS & PERMISSIONS ================= */
 function viewServants(v){
+  if(!hasPerm("editSettings")){ v.innerHTML = `<section class="panel"><p>ليس لديك صلاحية إدارة الخدام.</p></section>`; return; }
   v.innerHTML = `
   <section class="panel">
-    <div class="panel-head"><h2>بيانات الخدام (حد أقصى 10)</h2><button class="xbtn no-print" onclick="state.ui.nav='more';render()">×</button></div>
+    <div class="panel-head"><h2>بيانات الخدام والصلاحيات (حتى 10)</h2><button class="xbtn no-print" onclick="state.ui.nav='more';render()">×</button></div>
     <div class="sec-card no-print">
+      <div class="sec-title">إضافة خادم جديد</div>
       <div class="grid3">
         <label>اسم الخادم<input id="svName"></label>
-        <label>الصلاحية<select id="svRole"><option>مسؤول</option><option>خادم</option><option>مشاهدة فقط</option></select></label>
+        <label>اسم المستخدم (إنجليزي)<input id="svUser"></label>
+        <label>الرقم السري (8 حروف فأكثر)<input id="svPass" type="password"></label>
+        <label>الدور<select id="svRole"><option>مسؤول</option><option selected>خادم</option><option>مشاهدة فقط</option></select></label>
         <label>الخدمة المسؤول عنها<input id="svSrv"></label>
-        <label>التليفون<input id="svPh"></label>
+        <label>التليفون<input id="svPh" inputmode="numeric"></label>
       </div>
-      <button class="p" ${state.settings.servants.length>=10?"disabled":""} onclick="addServant()">+ إضافة خادم</button>
+      <button class="p" onclick="addServant()">+ إنشاء حساب الخادم</button>
     </div>
     <div class="wrap"><table>
-      <tr><th>الاسم</th><th>الصلاحية</th><th>الخدمة</th><th>التليفون</th><th>حذف</th></tr>
-      ${state.settings.servants.map((s,i)=>`<tr><td>${esc(s.name)}</td><td>${esc(s.role)}</td><td>${esc(s.service)}</td><td>${esc(s.phone)}</td><td><button class="badb" style="padding:2px 7px" onclick="state.settings.servants.splice(${i},1);saveState();render()">×</button></td></tr>`).join("")}
+      <tr><th>الاسم</th><th>المستخدم</th><th>الدور</th><th>الحالة</th><th>الخدمة</th><th>التليفون</th><th>إجراءات</th></tr>
+      ${(state.settings.servants||[]).map((s,i)=>`<tr>
+        <td><b>${esc(s.name)}</b></td><td>${esc(s.user||"-")}</td><td>${esc(s.role)}</td>
+        <td>${s.active===false?'<span class="badge bad">موقوف</span>':'<span class="badge ok">نشط</span>'}</td>
+        <td>${esc(s.service||"-")}</td><td>${esc(s.phone||"-")}</td>
+        <td style="white-space:nowrap">
+          <button style="padding:3px 7px;font-size:.75rem" onclick="openEditServantModal(${i})">تعديل وصلاحيات</button>
+          <button style="padding:3px 7px;font-size:.75rem" class="${s.active===false?'okb':'g'}" onclick="toggleServantActive(${i})">${s.active===false?'تفعيل':'إيقاف'}</button>
+          <button class="badb" style="padding:3px 7px;font-size:.75rem" onclick="deleteServant(${i})">حذف</button>
+        </td>
+      </tr>`).join("")}
     </table></div>
   </section>`;
 }
-function addServant(){
-  const name=document.getElementById("svName").value.trim(); if(!name) return toast("اكتب اسم الخادم.", "err");
-  state.settings.servants.push({id:uid("sv"), name, role:document.getElementById("svRole").value, service:document.getElementById("svSrv").value.trim(), phone:document.getElementById("svPh").value.trim()});
-  saveState(); render(); toast("تمت إضافة الخادم.", "ok", 3000);
+
+function openEditServantModal(i){
+  const s = state.settings.servants[i];
+  const p = s.perms || roleDefaultPerms(s.role);
+  showModal(`
+    <div class="panel-head"><h2>تعديل بيانات وصلاحيات: ${esc(s.name)}</h2><button class="xbtn" onclick="closeModal()">×</button></div>
+    <div class="grid2">
+      <label>الاسم<input id="esName" value="${esc(s.name)}"></label>
+      <label>الدور<select id="esRole"><option ${s.role==='مسؤول'?'selected':''}>مسؤول</option><option ${s.role==='خادم'?'selected':''}>خادم</option><option ${s.role==='مشاهدة فقط'?'selected':''}>مشاهدة فقط</option></select></label>
+      <label>الخدمة<input id="esSrv" value="${esc(s.service||'')}"></label>
+      <label>التليفون<input id="esPh" inputmode="numeric" value="${esc(s.phone||'')}"></label>
+    </div>
+    <div class="sec-card">
+      <div class="sec-title">الصلاحيات التفصيلية</div>
+      ${PERM_DEFS.map(([k,l])=>`<label style="display:flex;gap:8px;align-items:center;margin:5px 0"><input type="checkbox" class="esPerm" data-k="${k}" ${p[k]?'checked':''} style="width:auto;margin:0"> ${esc(l)}</label>`).join("")}
+    </div>
+    <button class="p" style="width:100%" onclick="saveEditServant(${i})">حفظ التعديلات والصلاحيات</button>
+  `);
+}
+async function saveEditServant(i){
+  const s = state.settings.servants[i];
+  const perms = {};
+  document.querySelectorAll(".esPerm").forEach(c=> perms[c.dataset.k] = c.checked);
+  s.name = document.getElementById("esName").value.trim() || s.name;
+  s.role = document.getElementById("esRole").value;
+  s.service = document.getElementById("esSrv").value.trim();
+  s.phone = arToEn(document.getElementById("esPh").value).trim();
+  s.perms = perms;
+  try{ await db.doc("users/"+s.id).set({name:s.name, role:s.role, perms, active:s.active!==false}, {merge:true}); }catch(e){}
+  addAudit("تعديل خادم وصلاحيات", s.name);
+  saveState(); closeModal(); render(); toast("تم حفظ بيانات وصلاحيات الخادم.", "ok");
+}
+async function toggleServantActive(i){
+  const s = state.settings.servants[i];
+  if(s.id === fa.currentUser?.uid) return toast("لا يمكنك إيقاف حسابك الحالي.", "err");
+  s.active = (s.active === false) ? true : false;
+  try{ await db.doc("users/"+s.id).set({active:s.active}, {merge:true}); }catch(e){}
+  addAudit(s.active?"تفعيل حساب خادم":"إيقاف حساب خادم", s.name);
+  saveState(); render();
+}
+async function deleteServant(i){
+  const s = state.settings.servants[i];
+  if(s.id === fa.currentUser?.uid) return toast("لا يمكنك حذف حسابك الحالي.", "err");
+  if(!confirm(`حذف حساب الخادم ${s.name}؟`)) return;
+  try{ await db.doc("users/"+s.id).set({active:false}, {merge:true}); }catch(e){}
+  state.settings.servants.splice(i,1);
+  addAudit("حذف خادم", s.name);
+  saveState(); render();
 }
 
+/* My Profile Modal (click name in header) */
+function openMyProfile(){
+  const s = (state.settings.servants||[]).find(x=>x.id===fa.currentUser?.uid);
+  showModal(`
+    <div class="panel-head"><h2>بياناتي وتغيير الرقم السري</h2><button class="xbtn" onclick="closeModal()">×</button></div>
+    <p style="margin:0 0 8px;font-size:.86rem"><b>الاسم:</b> ${esc(prof?.name||state.currentUser||"-")} | <b>الدور:</b> ${esc(prof?.role||"-")}</p>
+    ${s?`<div class="grid2">
+      <label>التليفون<input id="myPh" inputmode="numeric" value="${esc(s.phone||'')}"></label>
+      <label>الخدمة<input id="mySrv" value="${esc(s.service||'')}"></label>
+    </div>
+    <button class="g" style="margin-bottom:12px" onclick="const sv=state.settings.servants.find(x=>x.id===fa.currentUser?.uid);if(sv){sv.phone=arToEn(document.getElementById('myPh').value);sv.service=document.getElementById('mySrv').value;saveState();toast('تم حفظ بياناتك.','ok');}">حفظ بياناتي</button>`:''}
+    <div class="sec-card">
+      <div class="sec-title">تغيير الرقم السري</div>
+      <label>الرقم السري الحالي<input id="opw" type="password"></label>
+      <label>الرقم السري الجديد (8 حروف على الأقل)<input id="npw" type="password"></label>
+      <button class="p" onclick="changePw()">تغيير الرقم السري</button>
+    </div>
+  `);
+}
+
+/* Forgot Password via WhatsApp OTP Modal */
+function openForgotPasswordModal(){
+  showModal(`
+    <div class="panel-head"><h2>استعادة كلمة السر عبر واتساب</h2><button class="xbtn" onclick="closeModal()">×</button></div>
+    <label>اسم المستخدم أو رقم الواتساب<input id="fpUser" placeholder="مثال: filo أو 2010xxxxxxxx"></label>
+    <button class="g" style="width:100%" onclick="requestWhatsappOtp()">إرسال كود التحقق على واتساب</button>
+    <hr style="margin:12px 0;border:0;border-top:1px solid var(--line)">
+    <label>كود التحقق (6 أرقام)<input id="fpOtp" inputmode="numeric" maxlength="6"></label>
+    <label>كلمة السر الجديدة (8 أحروف فأكثر)<input id="fpNewPass" type="password"></label>
+    <button class="p" style="width:100%" onclick="verifyOtpAndResetPass()">تأكيد وتغيير كلمة السر</button>
+    <p style="font-size:.76rem;color:var(--mute);margin-bottom:0">يتطلب ضبط رابط خدمة OTP الخلفية في الإعدادات.</p>
+  `);
+}
+async function requestWhatsappOtp(){
+  const endpoint = state.settings.authOtpApiUrl;
+  const identifier = arToEn(document.getElementById("fpUser").value).trim();
+  if(!endpoint) return toast("لم يتم ضبط رابط خدمة OTP في الإعدادات بعد.", "err", 5000);
+  if(!identifier) return toast("اكتب اسم المستخدم أو رقم الواتساب.", "err", 4000);
+  try{
+    const res = await fetch(endpoint + "/request-otp", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({identifier})
+    });
+    const data = await res.json();
+    if(!res.ok || !data.ok) return toast(data.error || "تعذر إرسال الكود.", "err", 5000);
+    toast("تم إرسال الكود على واتساب.", "ok", 4500);
+  }catch(e){ toast("تعذر الاتصال بخدمة OTP.", "err", 5000); }
+}
+async function verifyOtpAndResetPass(){
+  const endpoint = state.settings.authOtpApiUrl;
+  const identifier = arToEn(document.getElementById("fpUser").value).trim();
+  const otp = arToEn(document.getElementById("fpOtp").value).trim();
+  const newPassword = document.getElementById("fpNewPass").value;
+  if(!endpoint) return toast("لم يتم ضبط رابط خدمة OTP بعد.", "err", 5000);
+  if(otp.length !== 6 || newPassword.length < 8) return toast("أدخل كود 6 أرقام وباسورد 8 أحرف على الأقل.", "err", 4500);
+  try{
+    const res = await fetch(endpoint + "/reset-password", {
+      method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({identifier, otp, newPassword})
+    });
+    const data = await res.json();
+    if(!res.ok || !data.ok) return toast(data.error || "الكود غير صحيح أو منتهي.", "err", 5000);
+    closeModal();
+    toast("تم تغيير كلمة السر بنجاح، سجل دخولك الآن.", "ok", 4500);
+  }catch(e){ toast("تعذر الاتصال بخدمة OTP.", "err", 5000); }
+}
+
+/* ================= SETTINGS & AUDIT LOG ================= */
 function viewSettings(v){
   const st = state.settings;
   v.innerHTML = `
   <section class="panel">
     <div class="panel-head"><h2>الإعدادات</h2><button class="xbtn no-print" onclick="state.ui.nav='more';render()">×</button></div>
 
+    ${hasPerm("editSettings")?`
     <div class="sec-card">
       <div class="sec-title">اللوجو والعنوان والألوان</div>
       <div class="grid2">
         <label>العنوان الرئيسي<input id="stTitle" value="${esc(st.title)}"></label>
         <label>العنوان الفرعي<input id="stSub" value="${esc(st.subtitle)}"></label>
         <label>لون البرنامج<select id="stTheme">
-          <option value="maroon" ${st.theme==='maroon'?'selected':''}>خمري وذهبي (أساسي)</option>
+          <option value="maroon" ${st.theme==='maroon'?'selected':''}>خمري وذهبي</option>
           <option value="blue" ${st.theme==='blue'?'selected':''}>أزرق</option>
           <option value="green" ${st.theme==='green'?'selected':''}>أخضر</option>
           <option value="slate" ${st.theme==='slate'?'selected':''}>رمادي داكن</option>
@@ -1336,6 +1669,15 @@ function viewSettings(v){
     </div>
 
     <div class="sec-card">
+      <div class="sec-title">الربط الخارجي (Google Drive &amp; WhatsApp OTP)</div>
+      <div class="grid2">
+        <label>رابط Google Apps Script (لرفع المرفقات على Drive)<input id="stDriveUrl" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(st.driveWebhookUrl||'')}"></label>
+        <label>رابط خدمة OTP واتساب (اختياري)<input id="stOtpUrl" placeholder="https://..." value="${esc(st.authOtpApiUrl||'')}"></label>
+      </div>
+      <button class="p" onclick="saveIntegrationSettings()">حفظ روابط الربط</button>
+    </div>
+
+    <div class="sec-card">
       <div class="sec-title">المناطق (${st.areas.length})</div>
       <div class="row">
         <input id="newAreaIn" placeholder="اسم منطقة جديدة..." style="flex:1;margin:0">
@@ -1343,162 +1685,141 @@ function viewSettings(v){
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">${st.areas.map((a,i)=>`<span class="badge warn">${esc(a)} <b style="cursor:pointer" onclick="state.settings.areas.splice(${i},1);saveState();render()">×</b></span>`).join("")}</div>
     </div>
+    `:""}
 
+    ${hasPerm("viewAudit")?`
     <div class="sec-card">
-      <div class="sec-title">البيانات الأساسية المطلوبة للتنبيهات</div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        ${Object.entries(BASE_LABELS).map(([k,l])=>`
-          <label style="display:flex;gap:5px;align-items:center"><input type="checkbox" style="width:auto;margin:0" ${st.requiredKeys.includes(k)?'checked':''} onchange="toggleReq('${k}',this.checked)"> ${esc(l)}</label>
-        `).join("")}
-      </div>
-    </div>
-
-    <div class="sec-card">
-      <div class="sec-title">خانات استمارة بحث الحالة</div>
+      <div class="sec-title">سجل النظام الشامل (${(state.auditLog||[]).length})</div>
       <div class="row">
-        <input id="newCFLabel" placeholder="اسم خانة جديدة..." style="flex:1;margin:0">
-        <select id="newCFType" style="max-width:130px;margin:0"><option value="text">نص قصير</option><option value="textarea">نص طويل</option><option value="date">تاريخ</option></select>
-        <button class="p" onclick="addCaseField()">إضافة خانة</button>
+        <input id="audSearchIn" placeholder="ابحث باسم الخادم، العملية، أو التفاصيل..." value="${esc(state.ui.auditSearch||'')}" oninput="state.ui.auditSearch=this.value;renderAuditTable()">
       </div>
-      <div class="wrap"><table>
-        <tr><th>اسم الخانة</th><th>النوع</th><th>حذف</th></tr>
-        ${st.caseFields.map((cf,i)=>`<tr><td>${esc(cf.label)}</td><td>${esc(cf.type)}</td><td><button class="badb" style="padding:2px 7px" onclick="state.settings.caseFields.splice(${i},1);saveState();render()">×</button></td></tr>`).join("")}
-      </table></div>
+      <div id="auditTableWrap" class="wrap"></div>
     </div>
-
-    <div class="sec-card">
-      <div class="sec-title">النسخ الاحتياطي واستعادة البيانات</div>
-      <p style="font-size:.82rem;color:var(--mute);margin-top:0">يُنشئ البرنامج نسخة محلية تلقائية عند أول حفظ في كل يوم (حتى 7 نسخ). وللاحتفاظ بنسخة خارج الجهاز، نزّل ملف JSON واحفظه في مكان آمن.</p>
-      <div class="row">
-        <button class="p" onclick="exportFullBackup()">⬇️ تنزيل نسخة احتياطية كاملة</button>
-        <button onclick="showLocalBackups()">عرض النسخ اليومية</button>
-      </div>
-      <label>استعادة نسخة من ملف JSON
-        <input type="file" accept=".json,application/json" onchange="restoreFullBackup(this)">
-      </label>
-      <small style="color:var(--bad)">الاستعادة تستبدل البيانات الحالية. خذ نسخة احتياطية من الوضع الحالي قبل الاستعادة.</small>
-    </div>
-
-    <div class="sec-card">
-      <div class="sec-title">سجل نشاط البرنامج (${(state.auditLog||[]).length})</div>
-      <div class="row"><button onclick="showAuditLog()">عرض آخر 100 عملية</button></div>
-    </div>
-
-    <div class="sec-card">
-      <div class="sec-title">إعادة ضبط تجريبية</div>
-      <button class="badb" onclick="if(confirm('إعادة تحميل البيانات الوهمية؟')){state=seed();saveState();render();}">إعادة بيانات وهمية</button>
-    </div>
+    `:""}
   </section>`;
+  if(hasPerm("viewAudit")) renderAuditTable();
 }
-function exportFullBackup(){
-  addAudit("تصدير نسخة احتياطية", "تنزيل ملف JSON كامل");
-  const payload = {app:"ekhwat-el-rab", version:4, exportedAt:new Date().toISOString(), data:state};
-  const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=`ekhwat-rab-backup-${today()}.json`; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
-  saveState();
+
+function saveIntegrationSettings(){
+  state.settings.driveWebhookUrl = document.getElementById("stDriveUrl").value.trim();
+  state.settings.authOtpApiUrl = document.getElementById("stOtpUrl").value.trim();
+  addAudit("تعديل روابط الربط", "تحديث رابط Google Drive / OTP");
+  saveState(); toast("تم حفظ روابط الربط.", "ok", 3000);
 }
-function restoreFullBackup(inp){
-  const file=inp.files?.[0]; if(!file)return;
-  if(!confirm("سيتم استبدال البيانات الحالية بالنسخة المختارة. هل أنشأت نسخة من بياناتك الحالية؟")){inp.value="";return;}
-  const reader=new FileReader();
-  reader.onload=()=>{
-    try{
-      const parsed=JSON.parse(String(reader.result));
-      const candidate=parsed.data||parsed;
-      if(!candidate || !candidate.settings || !Array.isArray(candidate.families) || !Array.isArray(candidate.sheets) || !Array.isArray(candidate.income)) throw new Error("ملف غير متوافق");
-      makeDailyBackup();
-      state=candidate; state.auditLog=Array.isArray(state.auditLog)?state.auditLog:[];
-      addAudit("استعادة نسخة احتياطية", `من الملف ${file.name}`);
-      saveState(); render(); toast("تمت استعادة النسخة الاحتياطية بنجاح.","ok",5000);
-    }catch(e){toast("تعذر استعادة الملف: تأكد أنه نسخة احتياطية صحيحة من البرنامج.","err",6000);}
-  };
-  reader.readAsText(file,"utf-8");
+
+function renderAuditTable(){
+  const wrap = document.getElementById("auditTableWrap");
+  if(!wrap) return;
+  const q = arToEn(state.ui.auditSearch||"").trim().toLowerCase();
+  const rows = (state.auditLog||[]).filter(x=> !q || [x.who, x.action, x.details, x.at].join(" ").toLowerCase().includes(q));
+  wrap.innerHTML = `<table>
+    <tr><th>التاريخ والوقت</th><th>المستخدم</th><th>العملية</th><th>الملخص</th><th>التفاصيل</th></tr>
+    ${rows.slice(0,120).map((x,idx)=>`<tr>
+      <td>${esc(x.at)}</td><td><b>${esc(x.who)}</b></td><td>${esc(x.action)}</td><td>${esc(x.details)}</td>
+      <td>${(x.changes&&x.changes.length)?`<button style="padding:3px 7px;font-size:.75rem" onclick="showAuditDetailModal(${idx})">فتح</button>`:'-'}</td>
+    </tr>`).join("")||'<tr><td colspan="5">لا توجد نتائج.</td></tr>'}
+  </table>`;
 }
-function showLocalBackups(){
-  let list=[]; try{list=JSON.parse(localStorage.getItem(BACKUP_KEY)||"[]");}catch(e){}
-  const rows=list.map((b,i)=>`<tr><td>${esc(new Date(b.date).toLocaleString("ar-EG"))}</td><td><button class="p" onclick="restoreLocalBackup(${i})">استعادة</button></td></tr>`).join("");
-  showModal(`<div class="panel-head"><h2>النسخ اليومية المحفوظة على هذا الجهاز</h2><button class="xbtn" onclick="closeModal()">×</button></div><p style="color:var(--mute);font-size:.82rem">${list.length?"يمكن استعادة إحدى آخر 7 نسخ محلية.":"لا توجد نسخ يومية سابقة بعد."}</p><div class="wrap"><table><tr><th>تاريخ النسخة</th><th>الإجراء</th></tr>${rows}</table></div>`);
-}
-function restoreLocalBackup(index){
-  let list=[]; try{list=JSON.parse(localStorage.getItem(BACKUP_KEY)||"[]");}catch(e){}
-  const item=list[index]; if(!item || !confirm("استعادة هذه النسخة؟ سيتم استبدال البيانات الحالية."))return;
-  try{const candidate=JSON.parse(item.data); if(!candidate.settings||!Array.isArray(candidate.families))throw 0; state=candidate; state.auditLog=Array.isArray(state.auditLog)?state.auditLog:[]; addAudit("استعادة نسخة محلية",item.day); saveState(); closeModal(); render(); toast("تمت استعادة النسخة المحلية.","ok");}catch(e){toast("النسخة المحلية غير صالحة.","err");}
-}
-function showAuditLog(){
-  const rows=(state.auditLog||[]).slice(0,100).map(x=>`<tr><td>${esc(x.at)}</td><td>${esc(x.who)}</td><td>${esc(x.action)}</td><td>${esc(x.details)}</td></tr>`).join("");
-  showModal(`<div class="panel-head"><h2>سجل نشاط البرنامج</h2><button class="xbtn" onclick="closeModal()">×</button></div><div class="wrap"><table><tr><th>التاريخ</th><th>المستخدم</th><th>العملية</th><th>التفاصيل</th></tr>${rows||"<tr><td colspan=4>لا توجد عمليات مسجلة.</td></tr>"}</table></div>`);
+function showAuditDetailModal(idx){
+  const q = arToEn(state.ui.auditSearch||"").trim().toLowerCase();
+  const rows = (state.auditLog||[]).filter(x=> !q || [x.who, x.action, x.details, x.at].join(" ").toLowerCase().includes(q));
+  const x = rows[idx]; if(!x) return;
+  showModal(`
+    <div class="panel-head"><h2>تفاصيل العملية: ${esc(x.action)}</h2><button class="xbtn" onclick="closeModal()">×</button></div>
+    <p style="font-size:.82rem;color:var(--mute)"><b>بواسطة:</b> ${esc(x.who)} | <b>الوقت:</b> ${esc(x.at)}<br>${esc(x.details)}</p>
+    <div class="wrap"><table>
+      <tr><th>الخانة</th><th>قبل</th><th>بعد</th></tr>
+      ${(x.changes||[]).map(c=>`<tr><td><b>${esc(c.field)}</b></td><td>${esc(c.old||"فارغ")}</td><td style="color:var(--ok)">${esc(c.new||"فارغ")}</td></tr>`).join("")}
+    </table></div>
+  `);
 }
 
 function saveBrandSettings(){
   state.settings.title = document.getElementById("stTitle").value.trim() || state.settings.title;
   state.settings.subtitle = document.getElementById("stSub").value.trim();
   state.settings.theme = document.getElementById("stTheme").value;
-  saveState(); render(); toast("تم حفظ المظهر والعنوان.", "ok", 3000);
+  addAudit("تعديل المظهر والعنوان", state.settings.title);
+  saveState(); render(); toast("تم حفظ المظهر والعنوان.", "ok");
 }
+
+/* Compress logo to JPEG so it always saves cleanly in Firestore & localStorage */
 function uploadLogo(inp){
-  const f=inp.files[0]; if(!f) return;
-  const r=new FileReader(); r.onload=()=>{ state.settings.logoData=r.result; saveState(); render(); toast("تم تحديث اللوجو.", "ok", 3000); }; r.readAsDataURL(f);
+  const f = inp.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 220;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * scale);
+      cv.height = Math.round(img.height * scale);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      const dataUrl = cv.toDataURL("image/jpeg", 0.85);
+      state.settings.logoData = dataUrl;
+      try{ localStorage.setItem(LOGO_CACHE_KEY, dataUrl); }catch(e){}
+      addAudit("تحديث اللوجو", "رفع لوجو جديد للبرنامج");
+      saveState(); render();
+      toast("تم حفظ اللوجو بنجاح في البرنامج وواجهة الدخول.", "ok", 3500);
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
 }
-function addArea(){ const a=document.getElementById("newAreaIn").value.trim(); if(!a)return; state.settings.areas.push(a); saveState(); render(); }
-function toggleReq(k,on){
-  const set=new Set(state.settings.requiredKeys);
-  if(on) set.add(k); else set.delete(k);
-  state.settings.requiredKeys=[...set]; saveState();
-}
-function addCaseField(){
-  const label=document.getElementById("newCFLabel").value.trim();
-  const type=document.getElementById("newCFType").value;
-  if(!label) return;
-  state.settings.caseFields.push({id:uid("cf"), label, type});
-  saveState(); render();
-}
+
+function addArea(){ const a=document.getElementById("newAreaIn").value.trim(); if(!a)return; state.settings.areas.push(a); addAudit("إضافة منطقة", a); saveState(); render(); }
 
 function viewAbout(v){
-  v.innerHTML = `
-  <section class="panel">
-    <div class="panel-head"><h2>نبذة عن البرنامج</h2><button class="xbtn" onclick="state.ui.nav='more';render()">×</button></div>
-    <p><b>${esc(state.settings.title)}</b> — ${esc(state.settings.subtitle)}</p>
-    <p style="font-size:.86rem;color:var(--mute)">هذه نسخة تجريبية كاملة تعمل محليًا على المتصفح لاختبار الواجهات، كشوف التوزيع (بما فيها كشف مار مرقس)، الأسر والأفراد، بحث الحالة، المرفقات، التنبيهات، والطباعة A4 قبل ربطها بـ Firebase وGoogle Drive للنسخ الاحتياطي والصور والصلاحيات الحقيقية.</p>
-  </section>`;
+  v.innerHTML = `<section class="panel"><div class="panel-head"><h2>نبذة عن البرنامج</h2><button class="xbtn" onclick="state.ui.nav='more';render()">×</button></div><p><b>${esc(state.settings.title)}</b> — ${esc(state.settings.subtitle)}</p></section>`;
 }
 
-/* Utilities: Modal, Import, CSV */
+/* Utilities: Modal, Family Excel/CSV Import */
 function showModal(html){ document.getElementById("modalHost").innerHTML = `<div class="modal-bg" onclick="if(event.target===this)closeModal()"><div class="modal">${html}</div></div>`; }
 function closeModal(){ document.getElementById("modalHost").innerHTML = ""; }
 function editTableHeader(key){
   const v=prompt("اكتب رأس الجدول للطباعة:", state.settings.tableHeaders[key]||"");
-  if(v!==null){ state.settings.tableHeaders[key]=v; saveState(); toast("تم حفظ رأس الجدول.", "ok", 3000); }
+  if(v!==null){ state.settings.tableHeaders[key]=v; saveState(); toast("تم حفظ رأس الجدول.", "ok"); }
 }
+
 function openImportModal(){
   showModal(`
-    <div class="panel-head"><h2>استيراد أسر من CSV / Excel</h2><button class="xbtn" onclick="closeModal()">×</button></div>
-    <p style="font-size:.82rem;color:var(--mute)">حمّل نموذج CSV ثم املأه وارفعه هنا (أعمدة: رقم_القاعدة,اسم_الزوج,رقم_قومي_زوج,اسم_الزوجة,رقم_قومي_زوجة,التليفون,المنطقة,العنوان).</p>
-    <button onclick="downloadCSV('template_families',[['رقم_القاعدة','اسم_الزوج','رقم_قومي_زوج','اسم_الزوجة','رقم_قومي_زوجة','التليفون','المنطقة','العنوان']])">تحميل ملف النموذج</button>
-    <input type="file" accept=".csv" style="margin-top:10px" onchange="importCSV(this)">
+    <div class="panel-head"><h2>استيراد أسر وأفراد وبحث حالة (Excel / CSV)</h2><button class="xbtn" onclick="closeModal()">×</button></div>
+    <p style="font-size:.82rem;color:var(--mute)">الأعمدة المدعومة بالترتيب: رقم_القاعدة, اسم_الزوج, رقم_قومي_زوج, اسم_الزوجة, رقم_قومي_زوجة, التليفون, المنطقة, العنوان, بحث_الحالة_ملخص</p>
+    <button onclick="downloadCSV('template_families',[['رقم_القاعدة','اسم_الزوج','رقم_قومي_زوج','اسم_الزوجة','رقم_قومي_زوجة','التليفون','المنطقة','العنوان','ملخص_البحث']])">تحميل ملف النموذج CSV</button>
+    <input type="file" accept=".xlsx,.xls,.csv" style="margin-top:10px" onchange="importFamiliesExcel(this)">
   `);
 }
-function importCSV(inp){
-  const file=inp.files[0]; if(!file) return;
-  const r=new FileReader();
-  r.onload=()=>{
-    const lines=String(r.result).replace(/^\uFEFF/,"").split(/\r?\n/).filter(Boolean);
-    let added=0, skipped=0;
-    for(let i=1;i<lines.length;i++){
-      const cols=lines[i].split(",").map(x=>x.replace(/^"|"$/g,"").trim());
-      const [dbNum,hName,hNid,wName,wNid,phone,area,address]=cols;
-      if((!hName && !wName) || (hNid && !/^\d{14}$/.test(hNid))){ skipped++; continue; }
-      state.families.unshift({id:uid("F"),code:"ER-"+(++state.nextCode),dbNum:dbNum||"",area:area||state.settings.areas[0]||"",address:address||"",phone:phone||"",housing:"",notes:"",husband:{name:hName||"",nid:hNid||"",status:hNid?"متزوج":"متوفي",job:"",health:""},wife:{name:wName||"",nid:wNid||"",status:"متزوجة",job:"",health:""},children:[],caseStudy:null,attachments:[],logs:[{at:today(),who:state.currentUser||"استيراد",text:"استيراد من CSV"}]});
-      added++;
-    }
-    closeModal(); saveState(); render();
-    toast(`تم استيراد ${added} أسرة، وتم تخطي ${skipped} صف.`, "ok", 5000);
+function importFamiliesExcel(inp){
+  const file = inp.files[0]; if(!file) return;
+  const r = new FileReader();
+  r.onload = (e) => {
+    try{
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type:"array"});
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:""});
+      let added=0, skipped=0;
+      for(let i=1; i<rows.length; i++){
+        const [dbNum,hName,hNid,wName,wNid,phone,area,address,caseSummary] = rows[i].map(x=>arToEn(x).trim());
+        if((!hName && !wName) || !area){ skipped++; continue; }
+        const hInfo = parseNID(hNid), wInfo = parseNID(wNid);
+        state.families.unshift({
+          id:uid("F"), code:String(++state.nextCode), dbNum:dbNum||"", area, address:address||"", phone:phone||"", notes:"", fstatus:"منتظمة",
+          husband:{name:hName||"", nid:hNid||"", status:hName?"متزوج":"متوفي", gender:hInfo?.gender||"ذكر", job:"", health:""},
+          wife:{name:wName||"", nid:wNid||"", status:"متزوجة", gender:wInfo?.gender||"أنثى", job:"", health:""},
+          children:[], archivedChildren:[],
+          caseStudy: caseSummary ? {date:today(), researcher:state.currentUser||"استيراد", opinion:caseSummary} : null,
+          attachments:[], logs:[{at:new Date().toLocaleString("ar-EG"), who:state.currentUser||"استيراد", text:"استيراد من ملف Excel", changes:[]}]
+        });
+        added++;
+      }
+      addAudit("استيراد أسر Excel", `تمت إضافة ${added} أسرة وتخطي ${skipped}`);
+      saveState(); closeModal(); render();
+      toast(`تم استيراد ${added} أسرة، وتخطي ${skipped}.`, "ok", 5000);
+    }catch(err){ toast("خطأ في قراءة الملف.", "err"); }
   };
-  r.readAsText(file, "utf-8");
+  r.readAsArrayBuffer(file);
 }
 function downloadCSV(name, rows){
-  const sep = "\r\n";
-  const csv = "\uFEFF" + rows.map(r=>r.map(x=>`"${String(x??"").replace(/"/g,'""')}"`).join(",")).join(sep);
+  const csv = "\uFEFF" + rows.map(r=>r.map(x=>`"${String(x??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
   const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"})); a.download=name+".csv"; a.click();
 }
 function exportFamiliesCSV(){
@@ -1506,123 +1827,118 @@ function exportFamiliesCSV(){
 }
 function exportSheetCSV(sid,m){
   const sh=state.sheets.find(s=>s.id===sid);
-  downloadCSV("sheet_"+m, [["الاسم","المبلغ","الكمية","ملاحظات","تم الاستلام"], ...(sh.months[m]||[]).map(x=>[x.displayName,x.amount,x.qty,x.note,x.received?"نعم":"لا"])]);
+  const cols=defaultColsForSheet(sh).filter(c=>c.show!==false);
+  downloadCSV("sheet_"+m, [cols.map(c=>c.label), ...(sh.months[m]||[]).map((x,i)=>cols.map(c=>sheetCellVal(c,x,i,famById(x.famId)||{})))]);
 }
-function exportExpensesCSV(){downloadCSV("expenses",[["التاريخ","البند","جهة الصرف","البيان","المبلغ","المستند"],...(state.expenses||[]).map(x=>[x.date,x.category,x.payee,x.desc,x.amount,x.receipt])]);}
-function exportOperationsCSV(){
-  downloadCSV("family_visits",[["التاريخ","الأسرة","الباحث","السبب","المتابعة القادمة","الملخص"],...(state.visits||[]).map(x=>[x.date,familyLabel(x.familyId),x.researcher,x.reason,x.nextDate,x.notes])]);
-  downloadCSV("family_needs",[["التاريخ","الأسرة","النوع","الأولوية","القيمة","التفاصيل","الحالة"],...(state.needs||[]).map(x=>[x.date,familyLabel(x.familyId),x.type,x.priority,x.value,x.details,x.status])]);
-}
-function exportIncomeCSV(){
-  downloadCSV("income", [["التاريخ","المتبرع","البيان","الكمية","المبلغ","الإيصال"], ...state.income.map(x=>[x.date,x.donor,x.desc,x.qty,x.amount,x.receipt])]);
-}
-
-/* ===== إضافات ===== */
-const me=()=>prof;
-const role=()=>prof?.role||"مشاهدة فقط";
-const fst=f=>f.fstatus||"منتظمة",needy=()=>state.needs.filter(n=>n.status!=="تم التنفيذ");
-function migrate(){let n=0;state.families.forEach(f=>{const c=+String(f.code).replace(/\D/g,"");f.code=String(c||1001+n++);
- if(f.husband?.status==="على قيد الحياة")f.husband.status="متزوج";if(f.wife?.status==="على قيد الحياة")f.wife.status="متزوجة";
- if(f.housing){f.caseStudy=f.caseStudy||{};f.caseStudy.housing=f.caseStudy.housing||f.housing;f.housing=""}});
- if(!state.settings.caseFields.some(c=>c.id==="housing"))state.settings.caseFields.push({id:"housing",label:"المسكن",type:"text"})}
-function idBad(n){const m=/^([23])(\d\d)(\d\d)(\d\d)(\d\d)\d{5}$/.exec(n);if(!m)return true;const y=(m[1]==="2"?1900:2000)+ +m[2],d=new Date(y,m[3]-1,+m[4]);
- return d.getMonth()!==m[3]-1||d>new Date()||![1,2,3,4,11,12,13,14,15,16,17,18,19,21,22,23,24,25,26,27,28,29,31,32,33,34,35,88].includes(+m[5])}
-const _save=saveFamilyForm;saveFamilyForm=id=>{if(role()==="مشاهدة فقط")return toast("صلاحيتك مشاهدة فقط.","err",4000);const E=[],val=i=>document.getElementById(i).value.trim();
- [["h","الزوج",1],["w","الزوجة",0]].forEach(([p,who,male])=>{const n=val(p+"_nid"),dead=val(p+"_status").startsWith("متوف");if(dead||(!n&&!val(p+"_name")))return;
-  if(!val(p+"_name"))E.push("• اسم "+who+" إجباري.");if(!val(p+"_status"))E.push("• حالة "+who+" إجبارية.");
-  if(idBad(n))E.push("• الرقم القومي لـ"+who+" غير صحيح.");else if(n[12]%2!==male)E.push("• رقم النوع في الرقم القومي لا يطابق "+who+".")});
- const ph=val("fm_phone");if(ph&&!/^01[0125]\d{8}$/.test(ph))E.push("• رقم التليفون غير صحيح.");
- const f=famById(id),changed=["h","w"].some(p=>{const o=(p==="h"?f.husband:f.wife).nid;return o&&o!==val(p+"_nid")});
- if(E.length)return toast("أخطاء تمنع الحفظ:\n"+E.join("\n"),"err",8000);
- if(changed){const why=prompt("سبب تعديل الرقم القومي؟");if(!why)return toast("لازم تكتب سبب التعديل.","err",4000);logFam(f,"تعديل رقم قومي — السبب: "+why)}
- const h=document.getElementById("fm_housing");if(!h){const x=document.createElement("input");x.id="fm_housing";x.hidden=true;document.getElementById("view").append(x)}
- _save(id)};
-function archiveChild(fid,i){if(role()==="مشاهدة فقط")return;if(state.ui.dirty)return toast("احفظ التعديلات الأول.","err",4000);const why=(prompt("سبب الأرشفة؟")||"").trim();if(!why)return toast("لازم تكتب السبب.","err",4000);const f=famById(fid),c=f.children.splice(i,1)[0];(f.archivedChildren=f.archivedChildren||[]).push({...c,why,by:state.currentUser,at:today()});logFam(f,"أرشفة: "+(c.name||"بدون اسم")+" — "+why);saveState();render();toast("تمت الأرشفة.","ok",3000)}
-function setStatus(id,s){const f=famById(id);if(role()==="مشاهدة فقط")return;const why=s==="منتظمة"?"":prompt("السبب؟");if(why===null)return render();f.fstatus=s;logFam(f,"حالة الأسرة: "+s+(why?" — "+why:""));saveState();render()}
-function delFamily(id){if(role()!=="مسؤول")return;if(!confirm("حذف الأسرة نهائيًا؟"))return;const f=famById(id);addAudit("حذف أسرة",f.code+" "+headName(f));state.families=state.families.filter(x=>x.id!==id);state.needs=state.needs.filter(n=>n.familyId!==id);state.ui.openFamId=null;saveState();render()}
-function newNeed(id){const t=document.getElementById("needTxt").value.trim();if(!t)return toast("اكتب الاحتياج.","err",3000);state.needs.unshift({id:uid("need"),familyId:id,type:"احتياج",details:t,status:"جديد",date:today()});logFam(famById(id),"احتياج: "+t);saveState();render()}
-function doneNeed(nid){const x=state.needs.find(n=>n.id===nid);x.status="تم التنفيذ";x.doneAt=today();logFam(famById(x.familyId),"تم تنفيذ: "+x.details);saveState();render()}
-function editMe(){const s=me();if(!s)return toast("اسمك غير مسجل في بيانات الخدام.","err",4000);showModal(`<div class="panel-head"><h2>بياناتي</h2><button class="xbtn" onclick="closeModal()">×</button></div><label>التليفون<input id="myPh" value="${esc(s.phone)}"></label><label>الخدمة<input id="mySv" value="${esc(s.service)}"></label><button class="p" onclick="const s=me();s.phone=document.getElementById('myPh').value;s.service=document.getElementById('mySv').value;saveState();closeModal();render()">حفظ</button>`)}
-function csEdit(i,k,v){const c=state.settings.caseFields[i];if(k==="del"){if(!confirm("حذف الخانة؟"))return;state.settings.caseFields.splice(i,1)}else c[k]=v;saveState();render()}
-const _cs=saveCaseStudy;saveCaseStudy=id=>{const m=state.settings.caseFields.filter(c=>c.req&&!document.getElementById("cs_"+c.id)?.value.trim());if(m.length)return toast("خانات مهمة فاضية: "+m.map(c=>c.label).join("، "),"err",6000);_cs(id)};
-const card=h=>`<div class="sec-card no-print">${h}</div>`;
-const _render=render;render=()=>{const a=document.activeElement,id=a?.id,pos=a?.selectionStart;migrate();_render();
- const v=document.querySelector("#view .panel")||document.getElementById("view"),ui=state.ui,add=h=>v.insertAdjacentHTML("beforeend",h);
- if(ui.nav==="families"&&ui.openFamId){const f=famById(ui.openFamId);document.getElementById("fm_housing")?.closest("label").remove();
-  document.getElementById("fm_dbNum").closest(".grid3").insertAdjacentHTML("afterbegin",`<label>كود الأسرة (إجباري)<input value="${esc(f.code)}" disabled></label><label>حالة الأسرة<select onchange="setStatus('${f.id}',this.value)">${["منتظمة","مجمدة","أرشيف"].map(s=>`<option ${fst(f)===s?"selected":""}>${s}</option>`).join("")}</select></label>`);
-  add(card(`<div class="sec-title">احتياجات الأسرة</div>${state.needs.filter(n=>n.familyId===f.id).map(n=>`<p>${esc(n.details)} ${needBtns(n)}</p>`).join("")}<label>احتياج جديد<input id="needTxt"></label><button class="p" onclick="newNeed('${f.id}')">إضافة</button>${role()==="مسؤول"?` <button class="badb" onclick="delFamily('${f.id}')">حذف الأسرة</button>`:""}`))}
- if(ui.nav==="home"){const c=s=>state.families.filter(f=>fst(f)===s).length;
-  v.insertAdjacentHTML("afterbegin",`<div class="row"><button onclick="state.ui.famSearch='';setNav('families');document.getElementById('famSearchIn').focus()">🔍 بحث</button></div><div class="kpis">${["منتظمة","مجمدة","أرشيف"].map(s=>`<div class="kpi" style="--k:var(--main)"><b>${c(s)}</b><small>${s}</small></div>`).join("")}<div class="kpi" style="--k:var(--gold);cursor:pointer" onclick="state.ui.needs=!state.ui.needs;render()"><b>${new Set(needy().map(n=>n.familyId)).size}</b><small>أسر محتاجة (اضغط للتقرير)</small></div></div>`+(ui.needs?card(`<div class="sec-title">تقرير الأسر المحتاجة</div><div class="wrap"><table><tr><th>الكود</th><th>الأسرة</th><th>الاحتياج</th><th></th></tr>${state.needs.map(n=>{const f=famById(n.familyId);return f?`<tr><td>${esc(f.code)}</td><td>${esc(headName(f))}</td><td>${esc(n.details)}</td><td>${needBtns(n)}</td></tr>`:""}).join("")}</table></div>`):""))}
- if(ui.nav==="settings")add(card(`<div class="sec-title">تعديل خانات بحث الحالة</div>${state.settings.caseFields.map((c,i)=>`<div class="row"><input value="${esc(c.label)}" onchange="csEdit(${i},'label',this.value)"><label><input type="checkbox" style="width:auto" ${c.req?"checked":""} onchange="csEdit(${i},'req',this.checked)"> مهم</label>${["date","researcher"].includes(c.id)?"":`<button class="badb" onclick="csEdit(${i},'del')">حذف</button>`}</div>`).join("")}`));
- const u=document.getElementById("hdrUser");u.style.cursor="pointer";u.onclick=editMe;
- try{sessionStorage.setItem("ui",JSON.stringify(ui))}catch(e){}
- if(id){const e=document.getElementById(id);if(e&&e!==document.activeElement){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}};
-const _sheetNew=openNewSheetModal;openNewSheetModal=()=>{_sheetNew();document.querySelectorAll(".nsFam").forEach(c=>{if(fst(famById(c.value))!=="منتظمة")c.closest("label").remove()})};
-try{Object.assign(state.ui,JSON.parse(sessionStorage.getItem("ui"))||{})}catch(e){}
-
-/* ===== إرجاع المجمد والمؤرشف + الاحتياجات ===== */
-const active=fid=>{const f=famById(fid);return !!f&&fst(f)==="منتظمة"};
-const canEdit=()=>role()==="مشاهدة فقط"?(toast("صلاحيتك مشاهدة فقط.","err",4000),false):true;
-function restoreFam(id){if(!canEdit())return;const f=famById(id);f.fstatus="منتظمة";logFam(f,"إرجاع الأسرة إلى منتظمة");saveState();render();toast("رجعت منتظمة.","ok",3000)}
-function restoreChild(fid,i){if(!canEdit())return;const f=famById(fid),{why,by,at,...c}=f.archivedChildren[i];if(c.nid&&state.families.some(o=>[o.husband?.nid,o.wife?.nid,...(o.children||[]).map(x=>x.nid)].includes(c.nid)))return toast("مسجل بالفعل في أسرة، مينفعش يرجع.","err",5000);f.archivedChildren.splice(i,1);f.children.push(c);logFam(f,"إرجاع من الأرشيف: "+c.name);saveState();render()}
-function undoNeed(nid){if(!canEdit())return;const x=state.needs.find(n=>n.id===nid);x.status="جديد";delete x.doneAt;logFam(famById(x.familyId),"تراجع عن تنفيذ: "+x.details);saveState();render()}
-function delNeed(nid){if(!canEdit()||!confirm("حذف الاحتياج؟"))return;const x=state.needs.find(n=>n.id===nid);logFam(famById(x.familyId),"حذف احتياج: "+x.details);state.needs=state.needs.filter(n=>n!==x);saveState();render()}
-const needBtns=n=>(n.status==="تم التنفيذ"?`<span class="badge ok">تم التنفيذ</span> <button onclick="undoNeed('${n.id}')">تراجع</button>`:`<button onclick="doneNeed('${n.id}')">تم التنفيذ</button>`)+` <button class="badb" onclick="delNeed('${n.id}')">حذف</button>`;
-function stList(s){const fams=state.families.filter(f=>fst(f)===s),kids=s==="أرشيف"?state.families.flatMap(f=>(f.archivedChildren||[]).map((c,i)=>({f,c,i}))):[];
- return card(`<div class="sec-title">${s}</div>${fams.map(f=>`<p><button onclick="setNav('families');openFamily('${f.id}','blessings')">${esc(f.code)} - ${esc(headName(f))}</button> ${s!=="منتظمة"?`<button class="okb" onclick="restoreFam('${f.id}')">إرجاع</button>`:""}</p>`).join("")||"<p>لا توجد أسر.</p>"}${kids.length?`<div class="sec-title">أبناء مؤرشفين</div>${kids.map(({f,c,i})=>`<p>${esc(c.name)} (أسرة ${esc(f.code)}) - ${esc(c.why)} <button class="okb" onclick="restoreChild('${f.id}',${i})">إرجاع</button></p>`).join("")}`:""}`)}
-const _r2=render;render=()=>{_r2();if(state.ui.nav!=="home")return;
- document.querySelectorAll("#view .kpi").forEach(k=>{const s=k.querySelector("small")?.textContent;if(["منتظمة","مجمدة","أرشيف"].includes(s)){k.style.cursor="pointer";k.onclick=()=>{state.ui.stList=state.ui.stList===s?"":s;render()};if(state.ui.stList===s)k.closest(".kpis").insertAdjacentHTML("afterend",stList(s))}})};
-const _clone=cloneSheetMonth;cloneSheetMonth=(sid,m)=>{_clone(sid,m);const sh=state.sheets.find(s=>s.id===sid);sh.months[m]=sh.months[m].filter(x=>active(x.famId));saveState();render()};
-const _addM=openAddMembersToSheet;openAddMembersToSheet=(a,b)=>{_addM(a,b);document.querySelectorAll(".addF").forEach(c=>{if(!active(c.value))c.closest("label").remove()})};
-const _bl=openAddBlessingModal;openAddBlessingModal=(fid,pick)=>{if(!pick&&!active(fid))return toast("الأسرة مجمدة أو مؤرشفة، رجّعها الأول.","err",4000);_bl(fid,pick);if(pick)document.querySelectorAll("#blFam option").forEach(o=>{if(!active(o.value))o.remove()})};
 
 /* ===== Firebase ===== */
 firebase.initializeApp({apiKey:"AIzaSyBZIhGVP3U9tkaXHskBES4ybtjYhPTfDog",authDomain:"der-ava-bishoy.firebaseapp.com",projectId:"der-ava-bishoy",appId:"1:1090834466731:web:f74c1d77ec1b151d37b4ee"});
-const fa=firebase.auth(),db=firebase.firestore();db.enablePersistence().catch(()=>{});
-let prof=null,ready=false,cache={},unsub=[];const got=new Set();
+const fa=firebase.auth(), db=firebase.firestore();
+db.enablePersistence().catch(()=>{});
+const got=new Set();
 const mail=v=>v.includes("@")?v.trim():v.trim()+"@ekhwat.app";
-const docs=()=>{const{families,sheets,ui,currentUser,...rest}=state,o={"meta/main":JSON.stringify(rest)};
- families.forEach(f=>o["families/"+f.id]=JSON.stringify(f));sheets.forEach((s,i)=>o["sheets/"+s.id]=JSON.stringify({...s,_o:s._o??i}));return o};
-function push(){if(!ready||!prof||prof.role==="مشاهدة فقط")return;const now=docs();
- const fail=e=>toast("لم يتم الحفظ على السيرفر: "+(e.code==="permission-denied"?"ليس لديك صلاحية.":e.message),"err",8000);
- for(const k in now)if(now[k]!==cache[k])db.doc(k).set({j:now[k]}).catch(fail);
- for(const k in cache)if(!(k in now))db.doc(k).delete().catch(fail);cache=now}
-saveState=push;
-const busy=()=>state.ui.famEdit||state.ui.sheetEdit||document.querySelector("#view input:focus,#view textarea:focus,#view select:focus")||[...document.querySelectorAll(".modal-bg,.modal")].some(m=>m.offsetParent);
-let later=null;function redraw(){clearTimeout(later);if(!ready)return;if(busy())later=setTimeout(redraw,3000);else render()}
-function listen(){got.clear();ready=false;cache={};state.families=[];state.sheets=[];
- const base=state.sheets,def=seed();
- const done=k=>{got.add(k);if(got.size<3)return;if(!ready){ready=true;if(!state.sheets.length&&prof.role==="مسؤول"){state.sheets=def.sheets;push()}render()}else redraw()};
- const col=(n)=>db.collection(n).onSnapshot({includeMetadataChanges:true},q=>{if(!got.has(n)&&q.metadata.fromCache&&q.empty&&navigator.onLine)return;
-  const arr=q.docs.map(d=>JSON.parse(d.data().j));if(n==="sheets")arr.sort((a,b)=>a._o-b._o);
-  Object.keys(cache).filter(k=>k.startsWith(n+"/")).forEach(k=>delete cache[k]);q.docs.forEach(d=>cache[n+"/"+d.id]=d.data().j);state[n]=arr;done(n)},e=>toast("تعذر تحميل البيانات: "+e.code,"err",8000));
- const meta=db.doc("meta/main").onSnapshot({includeMetadataChanges:true},d=>{if(!got.has("meta")&&d.metadata.fromCache&&!d.exists&&navigator.onLine)return;
-  if(d.exists){const m=JSON.parse(d.data().j);cache["meta/main"]=d.data().j;Object.assign(state,m)}done("meta")},e=>toast("تعذر تحميل الإعدادات: "+e.code,"err",8000));
- unsub=[col("families"),col("sheets"),meta]}
-doLogin=()=>{const u=document.getElementById("loginName").value.trim(),p=document.getElementById("loginPass").value;if(!u||!p)return toast("اكتب اسم المستخدم والرقم السري.","err",4000);
- fa.signInWithEmailAndPassword(mail(u),p).catch(()=>toast("اسم المستخدم أو الرقم السري غير صحيح.","err",5000))};
-logout=()=>fa.signOut().then(()=>location.reload());
-const screen=on=>{const s=document.getElementById("loginScreen");s.hidden=!on;s.style.display=on?"flex":"none"};
-renderAuth=(o=>()=>{o();screen(!prof)})(renderAuth);
-fa.onAuthStateChanged(async u=>{unsub.forEach(f=>f());unsub=[];prof=null;ready=false;if(!u){state.families=[];screen(true);return}
- try{const d=await db.doc("users/"+u.uid).get();if(!d.exists||d.data().active===false)throw 0;prof=d.data()}catch(e){toast("الحساب ده مش مفعّل. كلّم المسؤول.","err",8000);return fa.signOut()}
- state.currentUser=prof.name;screen(false);listen()});
-/* الخدام: حسابات حقيقية */
-addServant=async()=>{const v=i=>document.getElementById(i).value.trim();if(prof?.role!=="مسؤول")return toast("للمسؤول فقط.","err",4000);
- const name=v("svName"),user=v("svUser"),pass=v("svPass");if(!name||!user||pass.length<8)return toast("الاسم واسم المستخدم ورقم سري ٨ حروف على الأقل.","err",5000);
- if(state.settings.servants.length>=10)return toast("الحد الأقصى ١٠ خدام.","err",4000);
- const app2=firebase.apps.find(a=>a.name==="b")||firebase.initializeApp(firebase.app().options,"b");
- try{const c=await app2.auth().createUserWithEmailAndPassword(mail(user),pass),p={name,role:v("svRole"),active:true};await db.doc("users/"+c.user.uid).set(p);await app2.auth().signOut();
-  state.settings.servants.push({id:c.user.uid,name,user,role:p.role,service:v("svSrv"),phone:v("svPh")});push();render();toast("تم إنشاء حساب الخادم.","ok",4000)}
- catch(e){toast(e.code==="auth/email-already-in-use"?"اسم المستخدم موجود قبل كده.":"تعذر الإنشاء: "+e.code,"err",6000)}};
-const _sv=viewServants;viewServants=v=>{_sv(v);const n=document.getElementById("svName");if(n)n.closest("label").insertAdjacentHTML("afterend",'<label>اسم المستخدم (حروف إنجليزي)<input id="svUser"></label><label>الرقم السري<input id="svPass" type="password"></label>');
- v.querySelectorAll("table button").forEach((b,i)=>{b.textContent="إيقاف";b.onclick=async()=>{const s=state.settings.servants[i];if(prof.role!=="مسؤول"||s.id===fa.currentUser.uid||!confirm("إيقاف حساب "+s.name+"؟"))return;await db.doc("users/"+s.id).set({active:false},{merge:true});state.settings.servants.splice(i,1);push();render()}})};
-const _em=editMe;editMe=()=>{showModal('<div class="panel-head"><h2>تغيير الرقم السري</h2><button class="xbtn" onclick="closeModal()">×</button></div><label>الحالي<input id="opw" type="password"></label><label>الجديد<input id="npw" type="password"></label><button class="p" onclick="changePw()">حفظ</button>')};
-async function changePw(){const o=document.getElementById("opw").value,n=document.getElementById("npw").value;if(n.length<8)return toast("٨ حروف على الأقل.","err",4000);
- try{const u=fa.currentUser;await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,o));await u.updatePassword(n);closeModal();toast("تم تغيير الرقم السري.","ok",4000)}catch(e){toast("الرقم الحالي غلط.","err",4000)}}
-addAttachment=()=>toast("رفع المرفقات لسه متوصلش بـ Drive.","err",5000);
+const docs=()=>{const{families,sheets,ui,currentUser,...rest}=state, o={"meta/main":JSON.stringify(rest)};
+  families.forEach(f=>o["families/"+f.id]=JSON.stringify(f));
+  sheets.forEach((s,i)=>o["sheets/"+s.id]=JSON.stringify({...s,_o:s._o??i}));
+  return o;
+};
+function push(){
+  if(!ready||!prof) return;
+  const now=docs();
+  const fail=e=>toast("خطأ في الحفظ: "+(e.code==="permission-denied"?"ليس لديك صلاحية.":e.message),"err",7000);
+  for(const k in now) if(now[k]!==cache[k]) db.doc(k).set({j:now[k]}).catch(fail);
+  for(const k in cache) if(!(k in now)) db.doc(k).delete().catch(fail);
+  cache=now;
+}
+function saveState(){ push(); }
 
-render();
+function listen(){
+  got.clear(); ready=false; cache={}; state.families=[]; state.sheets=[];
+  const def=seed();
+  const done=k=>{
+    got.add(k); if(got.size<3) return;
+    if(!ready){
+      ready=true;
+      if(!state.sheets.length && prof.role==="مسؤول"){ state.sheets=def.sheets; push(); }
+      render();
+    } else render();
+  };
+  const col=(n)=>db.collection(n).onSnapshot({includeMetadataChanges:true},q=>{
+    const arr=q.docs.map(d=>JSON.parse(d.data().j));
+    if(n==="sheets") arr.sort((a,b)=>(a._o??0)-(b._o??0));
+    Object.keys(cache).filter(k=>k.startsWith(n+"/")).forEach(k=>delete cache[k]);
+    q.docs.forEach(d=>cache[n+"/"+d.id]=d.data().j);
+    state[n]=arr; done(n);
+  });
+  const meta=db.doc("meta/main").onSnapshot({includeMetadataChanges:true},d=>{
+    if(d.exists){
+      const m=JSON.parse(d.data().j);
+      cache["meta/main"]=d.data().j;
+      Object.assign(state, m);
+      if(state.settings.logoData) try{ localStorage.setItem(LOGO_CACHE_KEY, state.settings.logoData); }catch(e){}
+    }
+    done("meta");
+  });
+  unsub=[col("families"), col("sheets"), meta];
+}
+
+function doLogin(){
+  const u=document.getElementById("loginName").value.trim();
+  const p=document.getElementById("loginPass").value;
+  if(!u||!p) return toast("اكتب اسم المستخدم والرقم السري.","err",4000);
+  fa.signInWithEmailAndPassword(mail(u),p).catch(()=>toast("اسم المستخدم أو الرقم السري غير صحيح.","err",5000));
+}
+function logout(){ sessionStorage.removeItem("hasSession"); fa.signOut().then(()=>location.reload()); }
+
+const screen = on => { const s=document.getElementById("loginScreen"); s.hidden=!on; s.style.display=on?"flex":"none"; };
+try{ Object.assign(state.ui, JSON.parse(sessionStorage.getItem("ui"))||{}); }catch(e){}
+/* Avoid login flash on refresh if session was active */
+if(sessionStorage.getItem("hasSession")==="1"){ screen(false); } else { screen(true); }
+
+fa.onAuthStateChanged(async u=>{
+  unsub.forEach(f=>f()); unsub=[]; prof=null; ready=false;
+  if(!u){ sessionStorage.removeItem("hasSession"); state.families=[]; screen(true); return; }
+  try{
+    const d=await db.doc("users/"+u.uid).get();
+    if(!d.exists || d.data().active===false) throw 0;
+    prof=d.data();
+  }catch(e){ toast("الحساب غير مفعّل.","err",6000); return fa.signOut(); }
+  sessionStorage.setItem("hasSession","1");
+  state.currentUser = prof.name;
+  screen(false);
+  listen();
+});
+
+async function addServant(){
+  if(!hasPerm("editSettings")) return toast("للمسؤول فقط.","err");
+  const v=i=>document.getElementById(i).value.trim();
+  const name=v("svName"), user=v("svUser"), pass=v("svPass");
+  if(!name||!user||pass.length<8) return toast("الاسم واسم المستخدم ورقم سري 8 حروف على الأقل.","err",5000);
+  if((state.settings.servants||[]).length>=10) return toast("الحد الأقصى 10 خدام.","err");
+  const app2=firebase.apps.find(a=>a.name==="b")||firebase.initializeApp(firebase.app().options,"b");
+  try{
+    const c=await app2.auth().createUserWithEmailAndPassword(mail(user),pass);
+    const role=v("svRole"), perms=roleDefaultPerms(role);
+    await db.doc("users/"+c.user.uid).set({name, role, perms, active:true});
+    await app2.auth().signOut();
+    state.settings.servants.push({id:c.user.uid, name, user, role, perms, active:true, service:v("svSrv"), phone:arToEn(v("svPh"))});
+    addAudit("إنشاء حساب خادم", name);
+    push(); render(); toast("تم إنشاء حساب الخادم.","ok",4000);
+  }catch(e){ toast("تعذر الإنشاء: "+(e.code||e.message),"err",6000); }
+}
+
+async function changePw(){
+  const o=document.getElementById("opw").value, n=document.getElementById("npw").value;
+  if(n.length<8) return toast("8 حروف على الأقل.","err");
+  try{
+    const u=fa.currentUser;
+    await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,o));
+    await u.updatePassword(n);
+    closeModal(); toast("تم تغيير الرقم السري بنجاح.","ok",4000);
+  }catch(e){ toast("الرقم السري الحالي غير صحيح.","err",4000); }
+}
+
+renderAuth();
 </script>
 </body>
 </html>
