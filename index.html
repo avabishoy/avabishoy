@@ -615,7 +615,7 @@ function openNewFamily(){
   const id = uid("F");
   const code = "ER-" + (++state.nextCode);
   const f = {
-    id, code, dbNum:"", area:state.settings.areas[0]||"", address:"", phone:"", housing:"إيجار", notes:"",
+    id, code, family_code:code, parent_family_code:"", relation:"رب أسرة", dbNum:"", area:state.settings.areas[0]||"", address:"", phone:"", housing:"إيجار", notes:"",
     husband:{name:"", nid:"", status:"متزوج", job:"", health:""},
     wife:{name:"", nid:"", status:"متزوجة", job:"", health:""},
     children:[], caseStudy:null, attachments:[],
@@ -710,7 +710,7 @@ function viewFamilyDetail(v){
             <td><select ${dis} onchange="updateChild('${f.id}',${i},'status',this.value)" style="min-width:95px;margin:0">${["أعزب","عزباء","متزوج","متزوجة","متوفي","متوفية"].map(s=>`<option ${c.status===s?"selected":""}>${s}</option>`).join("")}</select></td>
             <td><input ${dis} value="${esc(c.job)}" onchange="updateChild('${f.id}',${i},'job',this.value)" style="min-width:95px;margin:0"></td>
             <td><input ${dis} value="${esc(c.health)}" onchange="updateChild('${f.id}',${i},'health',this.value)" style="min-width:95px;margin:0"></td>
-            ${ed?`<td><button class="badb" style="padding:3px 8px" onclick="deleteChild('${f.id}',${i})">حذف</button> <button style="padding:3px 8px" onclick="archiveChild('${f.id}',${i})">أرشفة</button></td>`:''}
+            ${ed?`<td><button class="badb" style="padding:3px 8px" onclick="deleteChild('${f.id}',${i})">حذف</button> <button style="padding:3px 8px" onclick="archiveChild('${f.id}',${i})">أرشفة</button> ${c.rel==="ابن"?`<button class="okb" style="padding:3px 8px" onclick="promoteSonToHead('${f.id}',${i})">تحويل لرب أسرة</button>`:""} ${c.rel==="ابنة"?`<button class="g" style="padding:3px 8px" onclick="transferDaughterToHusband('${f.id}',${i})">نقل لأسرة الزوج 🔎</button>`:""}</td>`:''}
           </tr>`).join("")}
         </table></div>
       ` : `<p style="margin:0;color:var(--mute);font-size:.83rem">لا يوجد أفراد إضافيون مسجلون.</p>`}
@@ -1723,14 +1723,14 @@ viewFamiliesList=v=>{const batches={};state.families.forEach(f=>f.batch&&(batche
  <details class="no-print"><summary>الأعمدة الظاهرة</summary>${Object.entries(COL).map(([k,[l]])=>`<label><input type="checkbox" style="width:auto" ${cols().includes(k)?"checked":""} onchange="state.ui.cols=Object.keys(COL).filter(x=>x==='${k}'?this.checked:cols().includes(x));famBody()"> ${l}</label>`).join("")}</details>
  ${can("delete")?`<div class="row no-print"><button onclick="found().forEach(f=>sel.add(f.id));famBody()">تحديد كل نتائج البحث</button><button onclick="sel.clear();famBody()">إلغاء التحديد</button><button class="badb" onclick="trashFams([...sel])">حذف المحدد</button></div>${Object.entries(batches).map(([b,n])=>`<p class="no-print">استيراد ${esc(ml(b.split("|")[0]))} (${esc(b.split("|")[1])}) - ${n} أسرة <button onclick="trashFams(state.families.filter(f=>f.batch==='${b.replace(/['"\\]/g,"")}').map(f=>f.id))">تراجع عن الملف</button></p>`).join("")}`:""}<div id="famBody"></div></section>`;famBody()};
 /* Excel */
-const FH=["كود الأسرة","رقم الأسرة","اسم الزوج","الرقم القومي للزوج","اسم الزوجة","الرقم القومي للزوجة","رقم التليفون","المنطقة","العنوان","الحالة"],MH=["كود الأسرة","اسم الفرد","الصلة","الرقم القومي","المرحلة التعليمية","المهنة","الحالة الصحية"];
+const FH=["كود الأسرة","رقم الأسرة","اسم الزوج","الرقم القومي للزوج","اسم الزوجة","الرقم القومي للزوجة","رقم التليفون","المنطقة","العنوان","الحالة","family_code","parent_family_code","relation"],MH=["كود الأسرة","اسم الفرد","الصلة","الرقم القومي","المرحلة التعليمية","المهنة","الحالة الصحية","family_code","parent_family_code","relation"];
 async function excelOut(empty){if(!empty&&prof.role!=="مسؤول")return toast("التصدير الكامل للمسؤول.","err",4000);const wb=new ExcelJS.Workbook(),add=(n,h,rows)=>{const w=wb.addWorksheet(n,{views:[{rightToLeft:true}]});w.addRow(h);rows.forEach(r=>w.addRow(r.map(x=>String(x??""))));w.columns.forEach(c=>{c.width=22;c.numFmt="@"})},L=empty?[]:state.families;
- add("الأسر",FH,L.map(f=>[f.code,f.dbNum,f.husband?.name,f.husband?.nid,f.wife?.name,f.wife?.nid,f.phone,f.area,f.address,fst(f)]));
- add("الأفراد",MH,L.flatMap(f=>(f.children||[]).map(c=>[f.code,c.name,c.rel,c.nid,c.edu,c.job,c.health])));
+ add("الأسر",FH,L.map(f=>[f.code,f.dbNum,f.husband?.name,f.husband?.nid,f.wife?.name,f.wife?.nid,f.phone,f.area,f.address,fst(f),f.family_code||f.code,f.parent_family_code||"",f.relation||"رب أسرة"]));
+ add("الأفراد",MH,L.flatMap(f=>(f.children||[]).map(c=>[f.code,c.name,c.rel,c.nid,c.edu,c.job,c.health,f.family_code||f.code,c.parent_family_code||"",c.rel||"ابن"])));
  if(!empty){const cf=state.settings.caseFields;add("بحث الحالة",["كود الأسرة",...cf.map(c=>c.label)],L.filter(f=>f.caseStudy).map(f=>[f.code,...cf.map(c=>f.caseStudy[c.id])]))}
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));a.download=empty?"template.xlsx":"families.xlsx";a.click()}
-const F={fcode:"كود الأسرة",dbNum:"رقم الأسرة",hName:"اسم الزوج",hNid:"قومي الزوج",wName:"اسم الزوجة",wNid:"قومي الزوجة",phone:"التليفون",area:"المنطقة",address:"العنوان"};
-let X={};HEAD["كود الاسره"]="fcode";HEAD["الرقم القومي للزوج"]="hNid";HEAD["الرقم القومي للزوجه"]="wNid";
+const F={fcode:"كود الأسرة / family_code",dbNum:"رقم الأسرة",hName:"اسم الزوج",hNid:"قومي الزوج",wName:"اسم الزوجة",wNid:"قومي الزوجة",phone:"التليفون",area:"المنطقة",address:"العنوان",parent_family_code:"parent_family_code",relation:"relation"};
+let X={};HEAD["كود الاسره"]="fcode";HEAD["family_code"]="fcode";HEAD["parent_family_code"]="parent_family_code";HEAD["relation"]="relation";HEAD["الرقم القومي للزوج"]="hNid";HEAD["الرقم القومي للزوجه"]="wNid";
 const grid=w=>{const rows=[];w?.eachRow({includeEmpty:true},r=>{const a=[];r.eachCell({includeEmpty:true},(c,n)=>a[n-1]=c.text);rows.push(Array.from(a,v=>v??""))});return rows};
 readXlsx=async inp=>{const out=document.getElementById("impOut");try{const wb=new ExcelJS.Workbook();await wb.xlsx.load(await inp.files[0].arrayBuffer());
  const rows=grid(wb.getWorksheet("الأسر")||wb.worksheets[0]),known=v=>std(v)==="الرقم القومي"||HEAD[std(v)];let h=0,best=0;rows.slice(0,20).forEach((r,i)=>{const n=r.filter(known).length;if(n>best){best=n;h=i}});
@@ -1744,7 +1744,7 @@ doImport=()=>{let code=Math.max(1000,...[...state.families,...state.trash].map(f
  impRows.forEach(x=>{const area=state.settings.areas.find(a=>std(a)===std(x.area))||x.area;if(area&&!state.settings.areas.includes(area))state.settings.areas.push(area);
   const f={id:uid("F"),code:String(++code),dbNum:x.dbNum,area,address:x.address,phone:x.phone,housing:"",notes:"",husband:{name:x.hName,nid:x.hNid,status:x.hStatus,job:"",health:""},wife:{name:x.wName,nid:x.wNid,status:x.wStatus,job:"",health:""},children:[],caseStudy:null,attachments:[],batch:B,logs:[{at:today(),who:state.currentUser,text:"استيراد من Excel"}]};state.families.push(f);if(x.fcode)byKey[x.fcode]=f});
  const mh=(X.members[0]||[]).map(std),col=n=>mh.indexOf(std(n)),seen=new Set(state.families.flatMap(f=>[f.husband?.nid,f.wife?.nid,...(f.children||[]).map(c=>c.nid)]).filter(Boolean));
- X.members.slice(1).forEach(r=>{const g=n=>String(r[col(n)]??"").trim(),name=g("اسم الفرد"),key=g("كود الأسرة");if(!name)return;const f=byKey[key]||state.families.find(f=>f.code===key),nid=digits(g("الرقم القومي"));if(!f||(nid&&(!/^\d{14}$/.test(nid)||seen.has(nid))))return miss++;seen.add(nid);f.children.push({name,rel:g("الصلة")||"ابن",nid,edu:g("المرحلة التعليمية"),job:g("المهنة"),health:g("الحالة الصحية")});mem++});
+ X.members.slice(1).forEach(r=>{const g=n=>String(r[col(n)]??"").trim(),name=g("اسم الفرد"),key=g("كود الأسرة");if(!name)return;const f=byKey[key]||state.families.find(f=>f.code===key),nid=digits(g("الرقم القومي"));if(!f||(nid&&(!/^\d{14}$/.test(nid)||seen.has(nid))))return miss++;seen.add(nid);f.children.push({name,rel:g("الصلة")||"ابن",nid,edu:g("المرحلة التعليمية"),job:g("المهنة"),health:g("الحالة الصحية"),family_code:f.family_code||f.code,parent_family_code:"",relation:g("الصلة")||"ابن"});mem++});
  const n=impRows.length;impRows=[];state.nextCode=code;addAudit("استيراد Excel",n+" أسرة، "+mem+" فرد");saveState();closeModal();render();toast(`تم استيراد ${n} أسرة و${mem} فرد.`+(miss?` أفراد مرفوضين: ${miss}`:""),"ok",8000)};
 /* لمسات بعد العرض */
 function arabize(el){const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=ml(n.nodeValue);if(t!==n.nodeValue&&n.parentNode.tagName!=="TEXTAREA")n.nodeValue=t}
@@ -2007,7 +2007,9 @@ render();
     const newFam = {
       id: uid("F"),
       code: newCode,
-      parent_family_code: parent.code,
+      family_code: newCode,
+      parent_family_code: parent.family_code || parent.code,
+      relation: "رب أسرة",
       dbNum: "",
       area: parent.area || "",
       address: parent.address || "",
@@ -2089,7 +2091,7 @@ render();
         status: "متزوجة",
         job: daughter.job || "",
         health: daughter.health || "",
-        parent_family_code: parent.code
+        parent_family_code: parent.family_code || parent.code
       };
     } else {
       target.children = target.children || [];
@@ -2097,8 +2099,9 @@ render();
         ...daughter,
         rel: "زوجة",
         status: "متزوجة",
-        parent_family_code: parent.code,
-        husband_family_code: target.code
+        parent_family_code: parent.family_code || parent.code,
+        family_code: target.family_code || target.code,
+        husband_family_code: target.family_code || target.code
       });
     }
     logFam(parent, `نقل الابنة (${daughter.name||""}) إلى أسرة الزوج ${headName(target)} (${target.code})`);
