@@ -2440,5 +2440,49 @@ const _r5=render;render=()=>{_r5();const v=document.getElementById("view"),ui=st
 
 render();
 </script>
+<script>
+/* ===== دفعة: الأفراد في الكشوف، الترقيم، الفلتر، السن، الاتصال ===== */
+const personKey=(f,c)=>f.id+"|"+(c.nid||c.name);
+openAddMembersToSheet=(sid,month)=>{if(!can("sheets"))return deny();const sh=state.sheets.find(s=>s.id===sid),L=sh.months[month]||[],has=new Set(L.map(x=>x.person?personKey({id:x.famId},x.person):x.famId)),fams=state.families.filter(f=>!f.draft&&active(f.id));
+ const row=(v,t,m)=>`<label data-m="${m}" style="display:${m?"none":"flex"};gap:8px;align-items:center"><input type="checkbox" class="addF" value="${esc(v)}" style="width:auto;margin:0">${esc(t)}</label>`;
+ showModal(`<div class="panel-head"><h2>إضافة مخدوم للكشف</h2><button class="xbtn" onclick="closeModal()">×</button></div><label><input type="checkbox" id="showKids" style="width:auto" onchange="pickFilter()"> إظهار أفراد الأسرة</label><input id="pickQ" placeholder="بحث بالاسم أو الكود..." oninput="pickFilter()"><div style="max-height:260px;overflow:auto">${fams.map(f=>(has.has(f.id)?"":row(f.id,`${f.code} - ${headName(f)} (${f.area||""})`,""))+(f.children||[]).map((c,i)=>has.has(personKey(f,c))?"":row(f.id+"#"+i,`${c.name} (${c.rel||"ابن"} - أسرة ${f.code} ${headName(f)})`,"1")).join("")).join("")}</div><button class="p" style="width:100%;margin-top:10px" onclick="commitAddMembers('${sid}','${month}')">إضافة المحدد</button>`)};
+function pickFilter(){const k=document.getElementById("showKids").checked,q=document.getElementById("pickQ").value.trim();document.querySelectorAll("[data-m]").forEach(l=>l.style.display=(k||!l.dataset.m)&&l.textContent.includes(q)?"flex":"none")}
+commitAddMembers=(sid,month)=>{const sh=state.sheets.find(s=>s.id===sid),L=sh.months[month]=sh.months[month]||[];document.querySelectorAll(".addF:checked").forEach(el=>{const[fid,i]=el.value.split("#"),f=famById(fid),c=i===undefined?null:f.children[+i];
+ L.push({famId:fid,displayName:c?`${c.name} (${c.rel||"ابن"})`:headName(f),...(c&&{person:{name:c.name,nid:c.nid||"",sex:c.sex||""}}),amount:0,qty:"",note:"",received:false,by:state.currentUser,date:today()})});closeModal();saveState();render();toast("تمت الإضافة للكشف.","ok",3000)};
+/* بيانات الشخص في صف الكشف */
+const who=it=>{if(it?.person){const n=nidInfo(it.person.nid);return{nid:it.person.nid,sex:n?.sex||it.person.sex,n}}const f=famById(it?.famId);if(!f)return{};const p=(f.husband?.status||"").startsWith("متوف")&&f.wife?.name?f.wife:f.husband?.name?f.husband:f.wife,n=nidInfo(p?.nid);return{nid:p?.nid,sex:n?.sex,n}};
+const CALC={"السن":w=>w.n?.age??"","تاريخ الميلاد":w=>w.n?.birth??"","النوع":w=>w.sex||""};
+function toggleCalc(k,on){const s=curSheet();s.calc=Object.keys(CALC).filter(x=>x===k?on:(s.calc||[]).includes(x));saveState();render();colsModal()}
+const _cm=colsModal;colsModal=()=>{_cm();const s=curSheet();if(!s||s.excel)return;document.getElementById("rowH")?.closest("label").insertAdjacentHTML("beforebegin",Object.keys(CALC).map(k=>`<label><input type="checkbox" style="width:auto" ${(s.calc||[]).includes(k)?"checked":""} onchange="toggleCalc('${k}',this.checked)"> عمود ${k}</label>`).join(""))};
+function sheetExtras(v){const s=curSheet(),t=v.querySelector("table");if(!s||s.excel||!t)return;const items=rowsNow(s),head=t.rows[0],data=[...t.rows].filter(r=>r!==head&&r.cells.length>1).slice(0,items.length);
+ data.forEach((r,i)=>{const it=items[i],p=it.person;if(!p)return;if(s.marMarkos){const fem=who(it).sex==="أنثى";[2,3,4,5].forEach(j=>r.cells[j].textContent="");r.cells[fem?4:2].textContent=p.name;r.cells[fem?5:3].textContent=p.nid}});
+ (s.calc||[]).forEach(k=>{head.insertAdjacentHTML("beforeend",`<th>${k}</th>`);data.forEach((r,i)=>r.insertAdjacentHTML("beforeend",`<td>${esc(CALC[k](who(items[i])))}</td>`))})}
+/* أعمدة السن في كشف الأسر */
+[["h","الزوج",f=>f.husband],["w","الزوجة",f=>f.wife]].forEach(([p,l,get])=>{COL[p+"Age"]=["سن "+l,f=>nidInfo(get(f)?.nid)?.age??""];COL[p+"Birth"]=["ميلاد "+l,f=>nidInfo(get(f)?.nid)?.birth??""];COL[p+"Sex"]=["نوع "+l,f=>nidInfo(get(f)?.nid)?.sex??""]});
+/* اتصال وواتساب */
+function phoneIcons(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),L=[];let n;while(n=w.nextNode())if(/(^|\D)01[0125]\d{8}(\D|$)/.test(n.nodeValue)&&!n.parentNode.closest("option,textarea,.print-only,.ph"))L.push(n);
+ const add=(el,num)=>{const s=document.createElement("span");s.className="ph no-print";s.innerHTML=`<a href="https://wa.me/2${num}" target="_blank" rel="noopener" title="واتساب" style="background:#25d366">💬</a><a href="tel:${num}" title="اتصال" style="background:#1d4e89">📞</a>`;s.onclick=e=>e.stopPropagation();el.after(s)};
+ L.forEach(t=>{if(t.nextSibling?.classList?.contains("ph"))return;add(t,t.nodeValue.match(/01[0125]\d{8}/)[0])});
+ root.querySelectorAll("#fm_phone").forEach(i=>/^01[0125]\d{8}$/.test(i.value)&&!i.nextElementSibling?.classList.contains("ph")&&add(i,i.value))}
+/* ترقيم أسفل الجدول */
+const pg={};
+function paginate(table,key){if(!table)return;const rows=[...table.rows].filter(r=>!r.querySelector("th")),s=pg[key]=pg[key]||{per:25,page:1},pages=Math.max(1,Math.ceil(rows.length/s.per));s.page=Math.min(Math.max(1,s.page),pages);
+ rows.forEach((r,i)=>r.classList.toggle("pg-hide",Math.floor(i/s.per)!==s.page-1));const wrap=table.closest(".wrap")||table;let bar=wrap.parentNode.querySelector(":scope>.pager");if(!bar){bar=document.createElement("div");bar.className="row pager no-print";wrap.after(bar)}
+ bar.innerHTML=[1,10,25,50,100].map(n=>`<button data-per="${n}" class="${s.per===n?"p":""}">${n}</button>`).join("")+`<button data-go="-1">السابق</button><input type="number" min="1" max="${pages}" value="${s.page}" style="width:70px"><span>من ${pages}</span><button data-go="1">التالي</button>`;
+ bar.onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.per){s.per=+b.dataset.per;s.page=1}else s.page+=+b.dataset.go;paginate(table,key)};bar.querySelector("input").onchange=e=>{s.page=+e.target.value||1;paginate(table,key)}}
+const FUN='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></svg>';
+const _fb=famBody;famBody=()=>{const per=state.ui.per;state.ui.per=1e9;state.ui.famPage=1;_fb();state.ui.per=per;const b=document.getElementById("famBody");b.querySelectorAll(".row").forEach(r=>r.remove());paginate(b.querySelector("table"),"fam");phoneIcons(b)};
+const _r6=render;render=()=>{_r6();const v=document.getElementById("view"),ui=state.ui;
+ if(ui.nav==="families"&&!ui.openFamId){const d=[...v.querySelectorAll("details")].find(x=>x.textContent.includes("الأعمدة الظاهرة")),bar=v.querySelector(".panel .row");if(d&&bar){d.querySelector("summary").style.display="none";d.open=!!ui.famCols;const b=document.createElement("button");b.innerHTML=FUN;b.title="الأعمدة";b.onclick=()=>{d.open=ui.famCols=!d.open};bar.append(b)}
+  v.querySelector('select[onchange*="ui.per"]')?.closest("label").remove();if(document.getElementById("famBody"))famBody()}
+ if(ui.nav==="sheets"&&ui.openSheetId){sheetExtras(v);const t=v.querySelector("table"),c=curSheet();if(t&&c){styleTable.cfg=1;(c.calc||[]).forEach(()=>0);paginate(t,c.id+mon())}
+  const print=[...v.querySelectorAll("button")].find(b=>b.textContent.includes("طباعة"));v.querySelector('[onclick="colsModal()"]')?.remove();if(print&&canS()){const b=document.createElement("button");b.className="no-print";b.innerHTML=FUN;b.title="الأعمدة والمقاسات";b.onclick=colsModal;print.after(b)}else if(canS())v.querySelector(".panel")?.insertAdjacentHTML("afterbegin",`<button class="no-print" onclick="colsModal()" title="الأعمدة">${FUN}</button>`)}
+ /* البركات المنقولة */
+ const f=ui.openFamId&&famById(ui.openFamId);if(f&&ui.nav==="families"){const ids=[f.husband?.nid,f.wife?.nid].filter(Boolean),L=[...state.sheets].flatMap(s=>Object.entries(s.months||{}).flatMap(([m,a])=>a.filter(it=>it.person?.nid&&ids.includes(it.person.nid)&&it.famId!==f.id).map(it=>({s,m,it}))));
+  if(L.length)(v.querySelector(".panel")||v).insertAdjacentHTML("beforeend",`<div class="sec-card"><div class="sec-title">بركات منقولة من أسرة الأب</div>${L.map(({s,m,it})=>`<p>${esc(it.person.name)} — ${esc(s.title)} — ${ml(m)} — ${+it.amount||0} جنيه <small>(منقولة من أسرة كود ${esc(famById(it.famId)?.code||"")})</small></p>`).join("")}</div>`)}
+ phoneIcons(v)};
+document.head.insertAdjacentHTML("beforeend",'<style>.ph a{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;margin:0 3px;text-decoration:none}@media screen{tr.pg-hide{display:none!important}}</style>');
+render();
+</script>
 </body>
 </html>
