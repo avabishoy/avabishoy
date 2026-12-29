@@ -1802,5 +1802,588 @@ paintLogo();
 
 render();
 </script>
+
+<style id="filo-upgrades-style">
+.filo-col-dd{position:relative;display:inline-block}
+.filo-col-menu{position:absolute;top:100%;right:0;z-index:70;min-width:220px;max-height:300px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 28px #0003;padding:8px;margin-top:4px;text-align:right}
+.filo-col-menu label{display:flex;align-items:center;gap:8px;padding:6px 8px;margin:0;border-radius:8px;cursor:pointer;color:var(--ink);font-size:.82rem}
+.filo-col-menu label:hover{background:#f4f6f8}
+.filo-icon-btn{display:inline-flex;align-items:center;gap:4px;padding:6px 9px;font-size:.78rem}
+.filo-icon-btn .ico{font-size:1rem;line-height:1}
+.filo-perm-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:10px;background:#fafbfd;margin-bottom:6px}
+</style>
+
+<script id="filo-upgrades-v1">
+(function(){
+  /* 1. PWA Manifest ديناميكي لتثبيت التطبيق من Chrome على الموبايل */
+  try{
+    const canvas = document.createElement("canvas");
+    canvas.width = 512; canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    const grad = ctx.createLinearGradient(0,0,512,512);
+    grad.addColorStop(0,"#7a1318"); grad.addColorStop(1,"#4f0b0f");
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.roundRect(0,0,512,512,96); ctx.fill();
+    ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = 18;
+    ctx.beginPath(); ctx.roundRect(24,24,464,464,80); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.font = "bold 220px sans-serif";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText("✝", 256, 265);
+    const iconUrl = (state?.settings?.logoData && state.settings.logoData.startsWith("data:"))
+      ? state.settings.logoData
+      : canvas.toDataURL("image/png");
+
+    const manifest = {
+      name: state?.settings?.title || "قاعدة بيانات الرعاية والتنمية",
+      short_name: "إخوة الرب",
+      start_url: "./",
+      scope: "./",
+      display: "standalone",
+      background_color: "#7a1318",
+      theme_color: "#7a1318",
+      dir: "rtl",
+      lang: "ar",
+      icons: [
+        {src: iconUrl, sizes: "192x192", type: "image/png", purpose: "any"},
+        {src: iconUrl, sizes: "512x512", type: "image/png", purpose: "any maskable"}
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type:"application/manifest+json"});
+    const mUrl = URL.createObjectURL(blob);
+    let link = document.querySelector('link[rel="manifest"]');
+    if(!link){ link = document.createElement("link"); link.rel = "manifest"; document.head.appendChild(link); }
+    link.href = mUrl;
+  }catch(e){}
+
+  /* 2. معالجة زر الرجوع في الموبايل حتى لا يخرج من البرنامج */
+  let navGuardPushed = false;
+  function pushNavTrap(){
+    if(navGuardPushed) return;
+    try{ history.pushState({filoApp:1, t:Date.now()}, ""); navGuardPushed = true; }catch(e){}
+  }
+  window.addEventListener("load", ()=>setTimeout(pushNavTrap, 250));
+  window.addEventListener("popstate", ()=>{
+    navGuardPushed = false;
+    const modal = document.getElementById("modalHost");
+    if(modal && modal.innerHTML.trim()){
+      closeModal();
+      pushNavTrap();
+      return;
+    }
+    if(state.ui.nav === "families" && state.ui.openFamId){
+      state.ui.openFamId = null; state.ui.famEdit = false; state.ui.dirty = false; state.ui.closeWarn = false;
+      render(); pushNavTrap(); return;
+    }
+    if(state.ui.nav === "sheets" && state.ui.openSheetId){
+      state.ui.openSheetId = null; state.ui.sheetEdit = false;
+      render(); pushNavTrap(); return;
+    }
+    if(["income","operations","report","servants","settings","about"].includes(state.ui.nav)){
+      state.ui.nav = "more"; render(); pushNavTrap(); return;
+    }
+    if(state.ui.nav !== "home"){
+      state.ui.nav = "home"; render(); pushNavTrap(); return;
+    }
+    toast("اضغط رجوع مرة أخرى للخروج من البرنامج", "info", 2200);
+    setTimeout(pushNavTrap, 1600);
+  });
+
+  /* 3. حفظ بيانات الأسرة المكتوبة قبل إضافة فرد حتى لا تُحذف */
+  function syncFamilyFormInputsToState(fid){
+    const f = famById(fid);
+    if(!f) return;
+    const g = id => document.getElementById(id);
+    if(g("fm_dbNum")) f.dbNum = g("fm_dbNum").value.trim();
+    if(g("fm_area")) f.area = g("fm_area").value;
+    if(g("fm_phone")) f.phone = g("fm_phone").value.trim();
+    if(g("fm_housing")) f.housing = g("fm_housing").value.trim();
+    if(g("fm_addr")) f.address = g("fm_addr").value.trim();
+    if(g("fm_notes")) f.notes = g("fm_notes").value.trim();
+    f.husband = f.husband || {};
+    if(g("h_name")) f.husband.name = g("h_name").value.trim();
+    if(g("h_nid")) f.husband.nid = g("h_nid").value.trim();
+    if(g("h_status")) f.husband.status = g("h_status").value;
+    if(g("h_job")) f.husband.job = g("h_job").value.trim();
+    if(g("h_health")) f.husband.health = g("h_health").value.trim();
+    f.wife = f.wife || {};
+    if(g("w_name")) f.wife.name = g("w_name").value.trim();
+    if(g("w_nid")) f.wife.nid = g("w_nid").value.trim();
+    if(g("w_status")) f.wife.status = g("w_status").value;
+    if(g("w_job")) f.wife.job = g("w_job").value.trim();
+    if(g("w_health")) f.wife.health = g("w_health").value.trim();
+  }
+  const _origAddChild = window.addChildRow;
+  window.addChildRow = function(fid){
+    syncFamilyFormInputsToState(fid);
+    _origAddChild(fid);
+  };
+
+  /* 4. التحقق الصارم من رقم التليفون (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015) */
+  const PHONE_RE = /^01[0125]\d{8}$/;
+  const _origSaveForm2 = window.saveFamilyForm;
+  window.saveFamilyForm = function(id){
+    const phEl = document.getElementById("fm_phone");
+    const rawPh = enNum((phEl?.value || "").trim());
+    if(phEl) phEl.value = rawPh;
+    if(rawPh && !PHONE_RE.test(rawPh)){
+      return toast("رقم التليفون يجب أن يكون 11 رقمًا بالظبط ويبدأ بـ 010 أو 011 أو 012 أو 015.", "err", 6500);
+    }
+    return _origSaveForm2(id);
+  };
+
+  /* 5. بحث فوري عند اختيار مخدوم في الكشوفات والبركات */
+  function attachModalSearch(inputId, selector){
+    const host = document.getElementById("modalHost");
+    if(!host || host.querySelector("#"+inputId)) return;
+    const first = host.querySelector(selector);
+    if(!first) return;
+    const container = first.closest("label")?.parentNode;
+    if(!container) return;
+    const box = document.createElement("input");
+    box.id = inputId;
+    box.placeholder = "ابحث بالاسم أو الكود أو التليفون أو الرقم القومي...";
+    box.style.marginBottom = "8px";
+    box.oninput = () => {
+      const q = enNum(box.value.trim().toLowerCase());
+      container.querySelectorAll("label").forEach(lbl => {
+        const fid = lbl.querySelector("input")?.value;
+        const f = fid ? famById(fid) : null;
+        const hay = [lbl.textContent, f?.code, f?.dbNum, f?.phone, f?.husband?.nid, f?.wife?.nid].join(" ").toLowerCase();
+        lbl.style.display = (!q || hay.includes(q)) ? "" : "none";
+      });
+    };
+    container.before(box);
+  }
+  const _origOpenAddMembers = window.openAddMembersToSheet;
+  window.openAddMembersToSheet = function(sid, month){
+    _origOpenAddMembers(sid, month);
+    setTimeout(()=>attachModalSearch("modalMemberSearch", ".addF"), 0);
+  };
+  const _origOpenNewSheet = window.openNewSheetModal;
+  window.openNewSheetModal = function(){
+    _origOpenNewSheet();
+    setTimeout(()=>attachModalSearch("modalNewSheetSearch", ".nsFam"), 0);
+  };
+  const _origOpenBlessing = window.openAddBlessingModal;
+  window.openAddBlessingModal = function(fid, allowPickFam){
+    _origOpenBlessing(fid, allowPickFam);
+    setTimeout(()=>{
+      const selEl = document.getElementById("blFam");
+      if(!selEl || selEl.tagName !== "SELECT" || document.getElementById("blFamSearch")) return;
+      const inp = document.createElement("input");
+      inp.id = "blFamSearch";
+      inp.placeholder = "بحث عن أسرة بالاسم أو الكود أو الرقم القومي...";
+      inp.style.marginBottom = "6px";
+      const allOpts = [...selEl.options].map(o=>({value:o.value, text:o.textContent}));
+      inp.oninput = () => {
+        const q = enNum(inp.value.trim().toLowerCase());
+        const cur = selEl.value;
+        selEl.innerHTML = allOpts.filter(o=>{
+          const f = famById(o.value);
+          return !q || [o.text, f?.code, f?.phone, f?.husband?.nid, f?.wife?.nid].join(" ").toLowerCase().includes(q);
+        }).map(o=>`<option value="${esc(o.value)}">${esc(o.text)}</option>`).join("");
+        if(cur) selEl.value = cur;
+      };
+      selEl.before(inp);
+    }, 0);
+  };
+
+  /* 6. تحويل ابن متزوج إلى رب أسرة + نقل ابنة متزوجة إلى أسرة الزوج */
+  function calcAgeFromNid(nid){
+    const info = typeof nidInfo === "function" ? nidInfo(nid) : null;
+    return info ? info.age : "";
+  }
+  window.promoteSonToHead = function(parentId, childIdx){
+    if(!canEdit()) return;
+    const parent = famById(parentId);
+    if(!parent || !parent.children?.[childIdx]) return;
+    const son = parent.children[childIdx];
+    const reason = prompt("تأكيد تحويل (" + (son.name||"الابن") + ") إلى رب أسرة وإنشاء أسرة جديدة له؟ اكتب ملاحظة أو اضغط موافق:", "زواج وتكوين أسرة جديدة");
+    if(reason === null) return;
+
+    parent.children.splice(childIdx, 1);
+    const maxCode = Math.max(1000, ...state.families.concat(state.trash||[]).map(x=>+String(x.code||"").replace(/\D/g,"")||0));
+    const newCode = String(maxCode + 1);
+    const newFam = {
+      id: uid("F"),
+      code: newCode,
+      parent_family_code: parent.code,
+      dbNum: "",
+      area: parent.area || "",
+      address: parent.address || "",
+      phone: parent.phone || "",
+      housing: "",
+      notes: "محول من أسرة " + headName(parent) + " (كود " + parent.code + ") — " + reason,
+      husband: {
+        name: son.name || "",
+        nid: son.nid || "",
+        status: "متزوج",
+        job: son.job || "",
+        health: son.health || "",
+        age: calcAgeFromNid(son.nid)
+      },
+      wife: {name:"", nid:"", status:"متزوجة", job:"", health:""},
+      children: [],
+      caseStudy: null,
+      attachments: [],
+      logs: [{
+        at: new Date().toLocaleString("ar-EG"),
+        who: state.currentUser || "خادم",
+        text: `تحويل إلى رب أسرة من أسرة ${headName(parent)} (${parent.code})`
+      }]
+    };
+    state.families.unshift(newFam);
+    logFam(parent, `تم تحويل الابن (${son.name||"بدون اسم"}) إلى رب أسرة بكود ${newCode}`);
+    addAudit("تحويل ابن إلى رب أسرة", `${son.name||""} من ${parent.code} إلى ${newCode}`);
+    saveState();
+    openFamily(newFam.id, "blessings");
+    state.ui.famEdit = true;
+    render();
+    toast(`تم إنشاء أسرة جديدة بكود ${newCode} للابن ${son.name||""}. يمكنك إضافة الزوجة والأبناء الآن.`, "ok", 6000);
+  };
+
+  window.transferDaughterToHusband = function(parentId, childIdx){
+    if(!canEdit()) return;
+    const parent = famById(parentId);
+    if(!parent || !parent.children?.[childIdx]) return;
+    const daughter = parent.children[childIdx];
+
+    const renderCandidates = (q="") => {
+      const ql = enNum(q.trim().toLowerCase());
+      const list = state.families.filter(f => f.id !== parentId && (!ql || [
+        f.code, f.dbNum, f.area, f.phone, f.husband?.name, f.husband?.nid, f.wife?.name, f.wife?.nid
+      ].join(" ").toLowerCase().includes(ql))).slice(0, 25);
+      const host = document.getElementById("husbandFamResults");
+      if(!host) return;
+      host.innerHTML = list.length ? list.map(f => `
+        <div class="alert-item" style="background:#fafbfd;border-color:var(--line)">
+          <div>
+            <b>${esc(headName(f))}</b> <small style="color:var(--mute)">(كود: ${esc(f.code)} · قومي الزوج: ${esc(f.husband?.nid||"-")} · ${esc(f.area||"-")})</small>
+          </div>
+          <button class="okb" style="padding:4px 10px" onclick="confirmTransferDaughter('${parentId}',${childIdx},'${f.id}')">تأكيد النقل</button>
+        </div>
+      `).join("") : `<p style="color:var(--mute)">لا توجد أسر مطابقة.</p>`;
+    };
+
+    showModal(`
+      <div class="panel-head"><h2>نقل الابنة (${esc(daughter.name||"")}) إلى أسرة الزوج</h2><button class="xbtn" onclick="closeModal()">×</button></div>
+      <label>بحث سريع عن أسرة الزوج (الاسم أو الكود أو الرقم القومي)
+        <input id="husbandFamSearch" placeholder="اكتب اسم الزوج أو كود الأسرة أو الرقم القومي..." oninput="renderHusbandSearch(this.value)">
+      </label>
+      <div id="husbandFamResults" style="max-height:300px;overflow:auto"></div>
+    `);
+    window.renderHusbandSearch = renderCandidates;
+    renderCandidates("");
+  };
+
+  window.confirmTransferDaughter = function(parentId, childIdx, targetId){
+    const parent = famById(parentId);
+    const target = famById(targetId);
+    if(!parent || !target || !parent.children?.[childIdx]) return;
+    const daughter = parent.children.splice(childIdx, 1)[0];
+
+    if(!target.wife?.name){
+      target.wife = {
+        name: daughter.name || "",
+        nid: daughter.nid || "",
+        status: "متزوجة",
+        job: daughter.job || "",
+        health: daughter.health || "",
+        parent_family_code: parent.code
+      };
+    } else {
+      target.children = target.children || [];
+      target.children.push({
+        ...daughter,
+        rel: "زوجة",
+        status: "متزوجة",
+        parent_family_code: parent.code,
+        husband_family_code: target.code
+      });
+    }
+    logFam(parent, `نقل الابنة (${daughter.name||""}) إلى أسرة الزوج ${headName(target)} (${target.code})`);
+    logFam(target, `استقبال الزوجة/الابنة (${daughter.name||""}) من أسرة ${headName(parent)} (${parent.code})`);
+    addAudit("نقل ابنة لأسرة الزوج", `${daughter.name||""} من ${parent.code} إلى ${target.code}`);
+    closeModal();
+    saveState();
+    render();
+    toast(`تم نقل ${daughter.name||""} إلى أسرة ${headName(target)} بنجاح.`, "ok", 5000);
+  };
+
+  /* 7. إدارة الصلاحيات في الإعدادات (إضافة / تعديل / حذف صلاحيات) */
+  function ensureCustomPerms(){
+    state.settings.customPerms = state.settings.customPerms || {};
+    Object.entries(PERMS).forEach(([k,v])=>{ if(!state.settings.customPerms[k]) state.settings.customPerms[k] = v; });
+  }
+  function renderPermissionsManager(){
+    ensureCustomPerms();
+    const entries = Object.entries(state.settings.customPerms);
+    return `
+      <div class="sec-card no-print" id="filoPermsBox">
+        <div class="sec-title">إدارة الصلاحيات والاختيارات</div>
+        <div class="row">
+          <input id="newPermKey" placeholder="مفتاح الصلاحية (مثال: export)" style="max-width:170px;margin:0">
+          <input id="newPermLabel" placeholder="اسم الصلاحية (مثال: تصدير البيانات)" style="flex:1;margin:0">
+          <button class="p" onclick="filoAddPerm()">+ إضافة صلاحية</button>
+        </div>
+        <div>
+          ${entries.map(([k,label])=>`
+            <div class="filo-perm-row">
+              <label style="display:flex;align-items:center;gap:6px;margin:0;flex:1">
+                <input type="checkbox" style="width:auto;margin:0" checked onchange="filoTogglePermDefault('${k}',this.checked)">
+                <span><b>${esc(label)}</b> <small style="color:var(--mute)">(${esc(k)})</small></span>
+              </label>
+              ${PERMS[k] ? "" : `<button class="badb" style="padding:3px 8px" onclick="filoRemovePerm('${k}')">حذف</button>`}
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+  window.filoAddPerm = function(){
+    ensureCustomPerms();
+    const key = (document.getElementById("newPermKey")?.value || "").trim().replace(/[^a-zA-Z0-9_]/g,"");
+    const label = (document.getElementById("newPermLabel")?.value || "").trim();
+    if(!key || !label) return toast("اكتب مفتاح الصلاحية واسمها.", "err", 3500);
+    state.settings.customPerms[key] = label;
+    PERMS[key] = label;
+    saveState(); render(); toast("تمت إضافة الصلاحية.", "ok", 2500);
+  };
+  window.filoRemovePerm = function(key){
+    ensureCustomPerms();
+    delete state.settings.customPerms[key];
+    delete PERMS[key];
+    saveState(); render(); toast("تم حذف الصلاحية.", "ok", 2500);
+  };
+  window.filoTogglePermDefault = function(key, checked){
+    state.settings.defaultRolePerms = state.settings.defaultRolePerms || {};
+    state.settings.defaultRolePerms[key] = checked;
+    saveState();
+  };
+
+  /* 8. صفحة الخادم الكاملة (تعديل كل البيانات + ريست باسورد + إيقاف/تشغيل من الداخل فقط) */
+  window.openServantPage = function(id){
+    const s = users.find(x=>x.id===id);
+    if(!s) return;
+    ensureCustomPerms();
+    const isSelf = id === fa.currentUser?.uid;
+    const isActive = s.active !== false;
+    const allPerms = {...PERMS, ...(state.settings.customPerms||{})};
+    showModal(`
+      <div class="panel-head"><h2>ملف الخادم: ${esc(s.name)}</h2><button class="xbtn" onclick="closeModal()">×</button></div>
+      <div class="grid2">
+        <label>الاسم الشخصي<input id="sp_name" value="${esc(s.name||"")}"></label>
+        <label>رقم التليفون (11 رقم)<input id="sp_phone" value="${esc(s.phone||"")}" inputmode="numeric"></label>
+        <label>الإيميل<input id="sp_email" value="${esc(s.email||"")}"></label>
+        <label>الخدمة<input id="sp_service" value="${esc(s.service||"")}"></label>
+        <label>الصفة أو المنصب<input id="sp_title" value="${esc(s.title||"")}"></label>
+        <label>اسم المستخدم للبرنامج<input id="sp_user" value="${esc(s.username||"")}"></label>
+        <label>الصلاحية
+          <select id="sp_role" ${isSelf?"disabled":""}>
+            ${["مسؤول","خادم","مشاهدة فقط"].map(r=>`<option ${r===s.role?"selected":""}>${r}</option>`).join("")}
+          </select>
+        </label>
+        <label>حالة الحساب (من داخل الصفحة)
+          <div class="row" style="margin:4px 0">
+            <button type="button" class="${isActive?"badb":"okb"}" ${isSelf?"disabled":""} onclick="filoToggleServantInside('${id}',${!isActive})">
+              ${isActive?"⏸️ إيقاف الخادم":"▶️ تشغيل الخادم"}
+            </button>
+            <span class="badge ${isActive?"ok":"bad"}">${isActive?"نشط":"موقوف"}</span>
+          </div>
+        </label>
+      </div>
+      <fieldset style="margin-top:8px">
+        <legend>صلاحيات الخادم</legend>
+        ${Object.entries(allPerms).map(([k,l])=>`
+          <label style="display:inline-flex;gap:5px;align-items:center;margin-inline-end:12px">
+            <input type="checkbox" style="width:auto;margin:0" data-sp-pm="${k}" ${s.perms?.[k]??(!["settings","delete","sheetArch","log"].includes(k))?"checked":""}> ${esc(l)}
+          </label>
+        `).join("")}
+      </fieldset>
+      <div class="row" style="margin-top:12px;justify-content:space-between">
+        <button class="p" onclick="filoSaveServantPage('${id}')">💾 حفظ كل البيانات</button>
+        <button class="g" onclick="filoResetServantPassword('${id}')">🔑 ريست للباسورد</button>
+      </div>
+    `);
+  };
+
+  window.filoToggleServantInside = function(id, nextActive){
+    const s = users.find(x=>x.id===id);
+    if(!s) return;
+    db.doc("users/"+id).set({active:nextActive},{merge:true}).then(()=>{
+      s.active = nextActive;
+      addAudit(nextActive?"تشغيل خادم":"إيقاف خادم", s.name);
+      openServantPage(id);
+      render();
+      toast(nextActive?"تم تشغيل حساب الخادم.":"تم إيقاف حساب الخادم.", "ok", 3000);
+    }).catch(svFail);
+  };
+
+  window.filoSaveServantPage = function(id){
+    const g = k => document.getElementById("sp_"+k)?.value.trim() || "";
+    const phone = enNum(g("phone"));
+    if(phone && !PHONE_RE.test(phone)) return toast("رقم التليفون يجب أن يكون 11 رقمًا ويبدأ بـ 010 أو 011 أو 012 أو 015.", "err", 5500);
+    const perms = {};
+    document.querySelectorAll("[data-sp-pm]").forEach(c => perms[c.dataset.spPm] = c.checked);
+    const payload = {
+      name: g("name"),
+      phone,
+      email: g("email"),
+      service: g("service"),
+      title: g("title"),
+      username: g("user"),
+      role: g("role"),
+      perms
+    };
+    if(!payload.name) return toast("الاسم الشخصي إجباري.", "err", 3000);
+    db.doc("users/"+id).set(payload, {merge:true}).then(()=>{
+      const s = users.find(x=>x.id===id);
+      if(s) Object.assign(s, payload);
+      if(id === fa.currentUser?.uid){ Object.assign(prof, payload); state.currentUser = payload.name; }
+      closeModal(); svDone();
+      toast("تم حفظ بيانات الخادم بالكامل.", "ok", 3000);
+    }).catch(svFail);
+  };
+
+  window.filoResetServantPassword = function(id){
+    const s = users.find(x=>x.id===id);
+    const email = (document.getElementById("sp_email")?.value || s?.email || "").trim();
+    if(!email || !email.includes("@")) return toast("أدخل إيميل صحيح للخادم لإرسال رابط إعادة تعيين الباسورد.", "err", 5000);
+    fa.sendPasswordResetEmail(email)
+      .then(()=>toast("تم إرسال رسالة ريست الباسورد إلى " + email, "ok", 5000))
+      .catch(()=>toast("تعذر إرسال رسالة إعادة التعيين.", "err", 5000));
+  };
+
+  /* 9. تحسينات ما بعد العرض (أعمدة منسدلة، مربع تحديد الكل بالرأس، أيقونات طباعة/إكسيل، إزالة حذف بمدى أكواد، أزرار التحويل) */
+  const _origRenderFinal = window.render;
+  window.render = function(){
+    _origRenderFinal();
+    const v = document.getElementById("view");
+    if(!v) return;
+
+    // إزالة زر حذف بمدى أكواد
+    v.querySelectorAll("button").forEach(b=>{
+      if(b.textContent.includes("حذف بمدى أكواد")) b.remove();
+    });
+
+    // تحويل أزرار الطباعة والاستيراد والتصدير إلى اختصارات أنيقة بأيقونات صغيرة
+    v.querySelectorAll("button").forEach(b=>{
+      const t = b.textContent.trim();
+      if(t === "طباعة A4" || t === "طباعة التقرير A4"){
+        b.classList.add("filo-icon-btn");
+        b.title = "طباعة";
+        b.innerHTML = `<span class="ico">🖨️</span><span>طباعة</span>`;
+      } else if(t.includes("استيراد") && t.includes("Excel")){
+        b.classList.add("filo-icon-btn");
+        b.title = "استيراد Excel";
+        b.innerHTML = `<span class="ico">📗</span><span>استيراد</span>`;
+      } else if(t.includes("تصدير") && (t.includes("Excel") || t.includes("CSV") || t.includes("كامل"))){
+        b.classList.add("filo-icon-btn");
+        b.title = "تصدير Excel";
+        b.innerHTML = `<span class="ico">📊</span><span>تصدير</span>`;
+      }
+    });
+
+    // في صفحة الأسر: تحويل الأعمدة الظاهرة إلى قائمة منسدلة بصناديق اختيار + مربع تحديد الكل في رأس الجدول
+    if(state.ui.nav === "families" && !state.ui.openFamId){
+      const detailsEl = v.querySelector("details");
+      if(detailsEl && !v.querySelector(".filo-col-dd")){
+        const dd = document.createElement("div");
+        dd.className = "filo-col-dd no-print";
+        dd.innerHTML = `
+          <button type="button" onclick="event.stopPropagation();const m=this.nextElementSibling;m.hidden=!m.hidden">☰ الأعمدة الظاهرة ▾</button>
+          <div class="filo-col-menu" hidden onclick="event.stopPropagation()">
+            ${Object.entries(COL).map(([k,[l]])=>`
+              <label>
+                <input type="checkbox" style="width:auto;margin:0" ${cols().includes(k)?"checked":""}
+                  onchange="state.ui.cols=Object.keys(COL).filter(x=>x==='${k}'?this.checked:cols().includes(x));famBody();render()">
+                <span>${cols().includes(k)?"✓ ":""}${esc(l)}</span>
+              </label>
+            `).join("")}
+          </div>
+        `;
+        detailsEl.replaceWith(dd);
+        document.addEventListener("click", ()=>{ const m = document.querySelector(".filo-col-menu"); if(m) m.hidden = true; }, {once:true});
+      }
+
+      // إزالة أزرار تحديد الكل وإلغاء التحديد المنفصلة
+      v.querySelectorAll("button").forEach(b=>{
+        const txt = b.textContent.trim();
+        if(txt === "تحديد كل نتائج البحث" || txt === "إلغاء التحديد") b.remove();
+      });
+
+      // وضع مربع تحديد الكل في رأس الجدول
+      const tbl = v.querySelector("#famBody table");
+      if(tbl && can("delete")){
+        const firstTh = tbl.querySelector("tr th");
+        if(firstTh && !firstTh.querySelector("#headSelectAll")){
+          const L = found(), per = +state.ui.per||25, p = state.ui.famPage||1;
+          const pageIds = L.slice((p-1)*per, p*per).map(f=>f.id);
+          const allChecked = pageIds.length > 0 && pageIds.every(id=>sel.has(id));
+          firstTh.innerHTML = `<input type="checkbox" id="headSelectAll" title="تحديد / إلغاء تحديد الكل" style="width:auto;margin:0;cursor:pointer" ${allChecked?"checked":""}>`;
+          firstTh.querySelector("#headSelectAll").onchange = function(){
+            if(this.checked) pageIds.forEach(id=>sel.add(id));
+            else pageIds.forEach(id=>sel.delete(id));
+            famBody();
+            render();
+          };
+        }
+      }
+    }
+
+    // في ملف الأسرة: إضافة أزرار تحويل الابن إلى رب أسرة ونقل الابنة إلى أسرة الزوج
+    if(state.ui.nav === "families" && state.ui.openFamId){
+      const f = famById(state.ui.openFamId);
+      if(f && Array.isArray(f.children)){
+        const relSelects = v.querySelectorAll(`select[onchange*="'rel'"]`);
+        relSelects.forEach((selEl, idx)=>{
+          const c = f.children[idx];
+          const tr = selEl.closest("tr");
+          if(!c || !tr || tr.querySelector(".filo-xfer-cell")) return;
+          const isMarriedSon = c.rel === "ابن" && /متزوج/.test(c.status||"");
+          const isMarriedDaughter = c.rel === "ابنة" && /متزوج/.test(c.status||"");
+          if(!isMarriedSon && !isMarriedDaughter) return;
+          const headerTr = tr.closest("table")?.querySelector("tr");
+          if(headerTr && !headerTr.querySelector(".filo-xfer-th")){
+            headerTr.insertAdjacentHTML("beforeend", `<th class="filo-xfer-th no-print">تحويل</th>`);
+          }
+          const td = document.createElement("td");
+          td.className = "filo-xfer-cell no-print";
+          if(isMarriedSon){
+            td.innerHTML = `<button class="okb" style="padding:3px 7px;font-size:.74rem" onclick="promoteSonToHead('${f.id}',${idx})">تحويل إلى رب أسرة</button>`;
+          } else {
+            td.innerHTML = `<button class="g" style="padding:3px 7px;font-size:.74rem" onclick="transferDaughterToHusband('${f.id}',${idx})">نقل إلى أسرة الزوج</button>`;
+          }
+          tr.appendChild(td);
+        });
+      }
+    }
+
+    // في الإعدادات: إضافة قسم إدارة الصلاحيات
+    if(state.ui.nav === "settings" && can("settings")){
+      const panel = v.querySelector(".panel");
+      if(panel && !panel.querySelector("#filoPermsBox")){
+        panel.insertAdjacentHTML("beforeend", renderPermissionsManager());
+      }
+    }
+
+    // في صفحة الخدام: فتح صفحة الخادم الكاملة وحذف أزرار الإيقاف/التشغيل الخارجية من القائمة
+    if(state.ui.nav === "servants" && prof?.role === "مسؤول"){
+      const tbl = v.querySelector("table");
+      if(tbl){
+        tbl.querySelectorAll("tr").forEach((tr, rIdx)=>{
+          if(rIdx === 0) return;
+          const s = users[rIdx - 1];
+          if(!s) return;
+          const lastTd = tr.lastElementChild;
+          if(lastTd){
+            lastTd.innerHTML = `<button class="p" style="padding:3px 8px;font-size:.75rem" onclick="openServantPage('${s.id}')">فتح الصفحة</button>`;
+          }
+        });
+      }
+    }
+  };
+})();
+</script>
 </body>
 </html>
