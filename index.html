@@ -2388,5 +2388,57 @@ render();
   };
 })();
 </script>
+<script>
+/* ===== المرحلة الثانية: الكشوف، استيراد Excel، بحث الحالة، Drive ===== */
+const curSheet=()=>state.sheets.find(s=>s.id===state.ui.openSheetId),mon=()=>state.ui.openMonth||curMonth(),canS=()=>can("sheets");
+const xl=async inp=>{const wb=new ExcelJS.Workbook();await wb.xlsx.load(await inp.files[0].arrayBuffer());return wb};
+const gridOf=w=>{const R=[];w.eachRow({includeEmpty:true},r=>{const a=[];r.eachCell({includeEmpty:true},(c,n)=>a[n-1]=c.text);R.push(Array.from(a,v=>v??""))});return R};
+/* رأس الكشف */
+function shHeader(){if(!canS())return deny();const s=curSheet();showModal(`<div class="panel-head"><h2>رأس الكشف المطبوع</h2><button class="xbtn" onclick="closeModal()">×</button></div><textarea id="shH" rows="7" placeholder="كل سطر يطلع سطر في الطباعة">${esc(s.headerText||"")}</textarea><p><small>سيبه فاضي علشان يرجع الرأس الأصلي.</small></p><button class="p" onclick="curSheet().headerText=document.getElementById('shH').value;saveState();closeModal();render()">حفظ</button>`)}
+const headHTML=s=>`<div style="text-align:center;white-space:pre-line;font-weight:700">${esc(s.headerText||"")}</div>`;
+/* الأعمدة */
+let lastHeads=[];
+function colsModal(){if(!canS())return deny();const s=curSheet(),c=s.colCfg||{};showModal(`<div class="panel-head"><h2>أعمدة الكشف</h2><button class="xbtn" onclick="closeModal()">×</button></div>${lastHeads.map(h=>`<div class="row" data-col="${esc(h)}"><label><input type="checkbox" style="width:auto" ${c[h]?.hide?"":"checked"}> ${esc(h)}</label><input type="number" placeholder="العرض" value="${c[h]?.w||""}" style="width:90px"></div>`).join("")}<label>ارتفاع الصف<input id="rowH" type="number" value="${s.rowH||""}"></label><label>إضافة عمود جديد<input id="newCol"></label><button class="p" onclick="saveCols()">حفظ</button>${(s.extraCols||[]).map((n,i)=>`<button class="badb" onclick="curSheet().extraCols.splice(${i},1);saveState();closeModal();render()">حذف عمود ${esc(n)}</button>`).join("")}`)}
+function saveCols(){const s=curSheet();s.colCfg={};document.querySelectorAll("[data-col]").forEach(r=>{const[c,w]=r.querySelectorAll("input");s.colCfg[r.dataset.col]={hide:!c.checked,w:+w.value||0}});s.rowH=+document.getElementById("rowH").value||0;const n=document.getElementById("newCol").value.trim();if(n&&!lastHeads.includes(n))(s.extraCols=s.extraCols||[]).push(n);saveState();closeModal();render()}
+const rowsNow=s=>{const q=(state.ui.sheetSearch||"").trim().toLowerCase();return(s.months[mon()]||[]).filter(it=>!q||[it.displayName,it.note,famById(it.famId)?.code,...Object.values(it.extra||{})].join(" ").toLowerCase().includes(q))};
+function setCell(i,k,v){if(!canS())return deny();const it=rowsNow(curSheet())[i];(it.extra=it.extra||{})[k]=v;saveState()}
+function styleTable(v,s){const t=v.querySelector("table");if(!t)return;const rows=[...t.rows],head=rows.find(r=>r.querySelector("th"));if(!head)return;
+ const data=rows.filter(r=>r!==head&&r.querySelector("td")),items=rowsNow(s);
+ if(!s.excel)(s.extraCols||[]).forEach(n=>{head.insertAdjacentHTML("beforeend",`<th>${esc(n)}</th>`);data.forEach((r,i)=>items[i]&&r.insertAdjacentHTML("beforeend",`<td><input value="${esc(items[i].extra?.[n]||"")}" onchange="setCell(${i},this.parentNode.dataset.n,this.value)"></td>`,r.lastElementChild.dataset.n=n))});
+ lastHeads=[...head.cells].map(c=>c.textContent.trim()).filter(Boolean);
+ [...head.cells].forEach((th,j)=>{const c=s.colCfg?.[th.textContent.trim()];if(!c)return;rows.forEach(r=>{const x=r.cells[j];if(!x||r.cells.length<=j)return;if(c.hide)x.style.display="none";if(c.w){x.style.width=x.style.minWidth=c.w+"px"}})});
+ if(s.rowH)data.forEach(r=>r.style.height=s.rowH+"px")}
+/* كشف من ملف Excel */
+function sheetImportModal(){if(!canS())return deny();showModal('<div class="panel-head"><h2>كشف جديد من Excel</h2><button class="xbtn" onclick="closeModal()">×</button></div><label>اسم الكشف<input id="xsName"></label><label>الشهر<input id="xsMonth" type="month"></label><label>ملف xlsx<input type="file" accept=".xlsx" onchange="importSheet(this)"></label>')}
+async function importSheet(inp){try{const w=(await xl(inp)).worksheets[0],R=gridOf(w),n=r=>r.filter(x=>x.trim()).length;let h=0;R.slice(0,15).forEach((r,i)=>{if(new Set(r.filter(Boolean)).size>new Set(R[h].filter(Boolean)).size)h=i});
+ const idx=R[h].map((x,i)=>x.trim()?i:-1).filter(i=>i>=0),used={},cols=idx.map(i=>{let l=R[h][i].trim();used[l]=(used[l]||0)+1;return used[l]>1?l+" "+used[l]:l});
+ const items=R.slice(h+1).filter(n).map(r=>({id:uid("it"),famId:null,displayName:"",extra:Object.fromEntries(cols.map((c,k)=>[c,r[idx[k]]??""]))}));
+ const colCfg={};cols.forEach((c,k)=>{const width=w.getColumn(idx[k]+1).width;if(width)colCfg[c]={w:Math.round(width*7)}});
+ const month=document.getElementById("xsMonth").value||curMonth(),title=document.getElementById("xsName").value.trim()||inp.files[0].name.replace(/\.xlsx$/i,"");
+ const headerText=R.slice(0,h).map(r=>[...new Set(r.filter(x=>x.trim()))].join("    ")).filter(Boolean).join("\n");
+ if(!confirm(`${cols.length} عمود و ${items.length} صف. إنشاء الكشف؟`))return;
+ state.sheets.unshift({id:uid("sh"),title,excel:true,xcols:cols,colCfg,headerText,marMarkos:false,customHeader:"",months:{[month]:items}});addAudit("استيراد كشف",title+" - "+items.length+" صف");saveState();closeModal();render();toast("تم إنشاء الكشف.","ok",4000)}catch(e){toast("تعذر قراءة الملف.","err",5000)}}
+function xRow(add,i){if(!canS())return deny();const s=curSheet(),L=s.months[mon()]=s.months[mon()]||[];if(add)L.push({id:uid("it"),famId:null,displayName:"",extra:{}});else{if(!confirm("حذف الصف؟"))return;L.splice(L.indexOf(rowsNow(s)[i]),1)}saveState();render()}
+function xCopy(){if(!canS())return deny();const s=curSheet(),to=prompt("الشهر الجديد (مثال 2027-02):",curMonth());if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(to||""))return;if(s.months[to]?.length)return toast("الشهر ده موجود.","err",4000);s.months[to]=JSON.parse(JSON.stringify(s.months[mon()]||[]));state.ui.openMonth=to;saveState();render()}
+const _vsd=viewSheetDetail;viewSheetDetail=v=>{const s=curSheet();if(!s?.excel){_vsd(v);const s2=curSheet();if(!s2)return;if(s2.headerText){const p=v.querySelector(".print-only");if(p)p.innerHTML=headHTML(s2)}}else{const cols=s.xcols.concat(s.extraCols||[]),ed=canS()&&state.ui.sheetEdit;
+  v.innerHTML=`<section class="panel"><div class="panel-head no-print"><h2>${esc(s.title)}</h2><button class="xbtn" onclick="state.ui.openSheetId=null;render()">×</button></div><div class="print-only">${headHTML(s)}</div><div class="row no-print"><select onchange="state.ui.openMonth=this.value;render()">${[...new Set([...Object.keys(s.months),mon()])].sort().map(m=>`<option value="${m}" ${m===mon()?"selected":""}>${ml(m)}</option>`).join("")}</select><button onclick="state.ui.sheetEdit=!state.ui.sheetEdit;render()">${state.ui.sheetEdit?"إنهاء التعديل":"تعديل"}</button>${ed?'<button onclick="xRow(1)">+ صف</button>':""}<button onclick="xCopy()">نسخ لشهر جديد</button><button onclick="window.print()">طباعة</button></div><div class="wrap"><table><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}${ed?"<th class='no-print'></th>":""}</tr>${rowsNow(s).map((it,i)=>`<tr>${cols.map(c=>`<td>${ed?`<input data-c="${esc(c)}" value="${esc(it.extra?.[c]||"")}" onchange="setCell(${i},this.dataset.c,this.value)">`:esc(it.extra?.[c]||"")}</td>`).join("")}${ed?`<td class="no-print"><button class="badb" onclick="xRow(0,${i})">حذف</button></td>`:""}</tr>`).join("")}</table></div></section>`}
+ const c=curSheet();styleTable(v,c);v.querySelector(".panel")?.insertAdjacentHTML("beforeend",'<div class="row no-print"><button onclick="colsModal()">أعمدة ومقاسات</button><button onclick="shHeader()">رأس الكشف</button></div>')};
+/* استيراد بحث الحالة */
+async function importCases(inp){if(!can("case"))return deny();try{const wb=await xl(inp),R=gridOf(wb.getWorksheet("بحث الحالة")||wb.worksheets[0]),h=R[0].map(std),ci=h.indexOf(std("كود الأسرة")),di=h.indexOf(std("رقم الأسرة"));if(ci<0&&di<0)return toast("لازم عمود كود الأسرة أو رقم الأسرة.","err",5000);
+ const map=state.settings.caseFields.map(c=>[c.id,h.indexOf(std(c.label))]).filter(x=>x[1]>=0),todo=[];let miss=0;R.slice(1).forEach(r=>{const f=ci>=0&&r[ci]?state.families.find(f=>f.code===r[ci].trim()):state.families.find(f=>f.dbNum&&f.dbNum===r[di]?.trim());const vals=map.filter(([,i])=>r[i]?.trim());if(!f)return miss++;if(vals.length)todo.push([f,Object.fromEntries(vals.map(([k,i])=>[k,r[i].trim()]))])});
+ if(!confirm(`${todo.length} أسرة هيتسجل بحثها، ${miss} صف مش لاقي أسرته، ${map.length} خانة متطابقة. متابعة؟`))return;todo.forEach(([f,x])=>{f.caseStudy={...f.caseStudy,...x};logFam(f,"استيراد بحث الحالة")});addAudit("استيراد بحث حالة",todo.length+" أسرة");saveState();render();toast("تم الاستيراد.","ok",4000)}catch(e){toast("تعذر قراءة الملف.","err",5000)}}
+/* المرفقات على Drive */
+addAttachment=(fid,inp)=>{if(!can("edit"))return deny();const file=inp.files[0],url=state.settings.driveUrl;if(!file)return;if(!url)return toast("المسؤول لسه ما ضافش لينك Drive في الإعدادات.","err",6000);
+ const owner=document.getElementById("attOwner").value,name=(prompt("اسم المستند:")||"").trim();if(!name)return;const im=new Image();im.onerror=()=>toast("اختار صورة.","err",4000);
+ im.onload=async()=>{const c=document.createElement("canvas"),k=Math.min(1,1600/Math.max(im.width,im.height));c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);toast("جارٍ الرفع...","ok",15000);
+  try{const f=famById(fid),r=await(await fetch(url,{method:"POST",body:JSON.stringify({token:await fa.currentUser.getIdToken(),name:`${f.code} - ${owner} - ${name}.jpg`,data:c.toDataURL("image/jpeg",.8).split(",")[1]})})).json();if(!r.url)throw r.error;const g=famById(fid);(g.attachments=g.attachments||[]).push({id:uid("att"),owner,name,url:r.url});logFam(g,"إضافة مرفق: "+name);saveState();render();toast("اترفع على Drive.","ok",4000)}catch(e){toast("الرفع فشل: "+(e||""),"err",6000)}};im.src=URL.createObjectURL(file)};
+const _r5=render;render=()=>{_r5();const v=document.getElementById("view"),ui=state.ui,host=v.querySelector(".panel")||v;
+ if(ui.nav==="sheets"&&!ui.openSheetId&&canS())host.insertAdjacentHTML("beforeend",'<button class="p no-print" onclick="sheetImportModal()">كشف جديد من Excel</button>');
+ if(ui.nav==="cases"&&can("case"))host.insertAdjacentHTML("beforeend",'<label class="no-print">استيراد بحث الحالة من Excel<input type="file" accept=".xlsx" onchange="importCases(this)"></label>');
+ if(ui.nav==="settings"&&prof?.role==="مسؤول")host.insertAdjacentHTML("beforeend",`<div class="sec-card no-print"><div class="sec-title">ربط Google Drive</div><input dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(state.settings.driveUrl||"")}" onchange="const u=this.value.trim();if(u&&!u.startsWith('https://script.google.com/'))return toast('لينك غير صحيح.','err',4000);state.settings.driveUrl=u;saveState();toast('تم الحفظ.','ok',3000)"></div>`);
+ const f=ui.openFamId&&famById(ui.openFamId);if(f)v.querySelectorAll(".fcard").forEach(card=>{const b=card.querySelector('[onclick^="delAttachment"]'),a=b&&f.attachments[+b.getAttribute("onclick").match(/,(\d+)\)/)?.[1]];if(a?.url?.startsWith("https://"))b.insertAdjacentHTML("beforebegin",`<a href="${esc(a.url)}" target="_blank" rel="noopener">فتح الصورة</a>`)})};
+
+render();
+</script>
 </body>
 </html>
