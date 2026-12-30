@@ -429,6 +429,7 @@ function renderBottomNav(){
     ["families","الأسر","👪"],
     ["sheets","الكشوفات","📋"],
     ["cases","الحالات","📝"],
+    ["special","مخصوص","⭐"],
     ["more","المزيد","⋯"]
   ];
   document.getElementById("bottomNav").innerHTML = items.map(([k,l,ic])=>`
@@ -1725,7 +1726,7 @@ viewFamiliesList=v=>{const batches={};state.families.forEach(f=>f.batch&&(batche
 /* Excel */
 const FH=["كود الأسرة","رقم الأسرة","اسم الزوج","الرقم القومي للزوج","اسم الزوجة","الرقم القومي للزوجة","رقم التليفون","المنطقة","العنوان","الحالة","family_code","parent_family_code","relation"],MH=["كود الأسرة","اسم الفرد","الصلة","الرقم القومي","المرحلة التعليمية","المهنة","الحالة الصحية","family_code","parent_family_code","relation"];
 async function excelOut(empty){if(!empty&&prof.role!=="مسؤول")return toast("التصدير الكامل للمسؤول.","err",4000);const wb=new ExcelJS.Workbook(),add=(n,h,rows)=>{const w=wb.addWorksheet(n,{views:[{rightToLeft:true}]});w.addRow(h);rows.forEach(r=>w.addRow(r.map(x=>String(x??""))));w.columns.forEach(c=>{c.width=22;c.numFmt="@"})},L=empty?[]:state.families;
- add("الأسر",FH,L.map(f=>[f.code,f.dbNum,f.husband?.name,f.husband?.nid,f.wife?.name,f.wife?.nid,f.phone,f.area,f.address,fst(f),f.family_code||f.code,f.parent_family_code||"",f.relation||"رب أسرة"]));
+ add("الأسر",FH,L.map(f=>[f.code,f.dbNum,f.husband?.name,idTxt(f.husband,0),f.wife?.name,idTxt(f.wife,1),f.phone,f.area,f.address,fst(f),f.family_code||f.code,f.parent_family_code||"",f.relation||"رب أسرة"]));
  add("الأفراد",MH,L.flatMap(f=>(f.children||[]).map(c=>[f.code,c.name,c.rel,c.nid,c.edu,c.job,c.health,f.family_code||f.code,c.parent_family_code||"",c.rel||"ابن"])));
  if(!empty){const cf=state.settings.caseFields;add("بحث الحالة",["كود الأسرة",...cf.map(c=>c.label)],L.filter(f=>f.caseStudy).map(f=>[f.code,...cf.map(c=>f.caseStudy[c.id])]))}
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));a.download=empty?"template.xlsx":"families.xlsx";a.click()}
@@ -1787,7 +1788,7 @@ function delRange(){const a=+prompt("من كود:"),b=+prompt("إلى كود:");
 PERMS.log="الاطلاع على سجل العمليات";const canLog=()=>prof?.role==="مسؤول"||prof?.perms?.log===true;
 function drawLog(q=""){const L=(state.auditLog||[]).filter(x=>[x.at,x.who,x.action,x.details].join(" ").includes(q));document.getElementById("logBox").innerHTML=L.slice(0,200).map(x=>`<details><summary>${esc(x.action)} — ${esc(x.who)} — ${esc(x.at)}</summary><p>${esc(x.details||"لا توجد تفاصيل").replace(/ \| /g,"<br>")}</p></details>`).join("")||"<p>لا توجد عمليات.</p>"}
 /* اللوجو */
-function paintLogo(){const d=state.settings.logoData;try{d&&localStorage.setItem("logo",d)}catch(e){}const c=d||localStorage.getItem("logo");if(!c)return;for(const[i,k]of[["hdrLogo",""],["loginLogoWrap","login-logo"]]){const e=document.getElementById(i);if(e&&e.firstChild?.src!==c)e.innerHTML=`<img src="${esc(c)}" alt="لوجو" class="${k}">`}}
+function paintLogo(){const d=state.settings.logoData;try{d&&localStorage.setItem("logo",d)}catch(e){}const c=d||localStorage.getItem("logo")||"icon-192.png";for(const[i,k]of[["hdrLogo",""],["loginLogoWrap","login-logo"]]){const e=document.getElementById(i);if(e&&e.firstChild?.src!==c)e.innerHTML=`<img src="${esc(c)}" alt="لوجو" class="${k}">`}}
 uploadLogo=inp=>{const file=inp.files[0];if(!file)return;const im=new Image();im.onload=()=>{const c=document.createElement("canvas"),s=Math.min(1,300/Math.max(im.width,im.height));c.width=im.width*s;c.height=im.height*s;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);state.settings.logoData=c.toDataURL("image/jpeg",.85);saveState();render();toast("تم تحديث اللوجو.","ok",3000)};im.src=URL.createObjectURL(file)};
 const _r4=render;render=()=>{state.families=state.families.filter(f=>!f.draft||(state.ui.openFamId===f.id&&state.ui.nav==="families"));_r4();paintLogo();if(ready)reveal();
  const v=document.getElementById("view"),ui=state.ui,f=ui.openFamId&&famById(ui.openFamId);
@@ -1852,7 +1853,7 @@ render();
     const mUrl = URL.createObjectURL(blob);
     let link = document.querySelector('link[rel="manifest"]');
     if(!link){ link = document.createElement("link"); link.rel = "manifest"; document.head.appendChild(link); }
-    link.href = mUrl;
+    link.href = "manifest.json";
   }catch(e){}
 
   /* 2. معالجة زر الرجوع في الموبايل حتى لا يخرج من البرنامج */
@@ -2482,6 +2483,59 @@ const _r6=render;render=()=>{_r6();const v=document.getElementById("view"),ui=st
   if(L.length)(v.querySelector(".panel")||v).insertAdjacentHTML("beforeend",`<div class="sec-card"><div class="sec-title">بركات منقولة من أسرة الأب</div>${L.map(({s,m,it})=>`<p>${esc(it.person.name)} — ${esc(s.title)} — ${ml(m)} — ${+it.amount||0} جنيه <small>(منقولة من أسرة كود ${esc(famById(it.famId)?.code||"")})</small></p>`).join("")}</div>`)}
  phoneIcons(v)};
 document.head.insertAdjacentHTML("beforeend",'<style>.ph a{display:inline-block;width:28px;height:28px;line-height:28px;text-align:center;border-radius:50%;margin:0 3px;text-decoration:none}@media screen{tr.pg-hide{display:none!important}}</style>');
+render();
+</script>
+<script>
+/* ===== دفعة: جدول الاختيار، الكشوف المخصوصة، التنبيهات، المتوفي، التثبيت ===== */
+const dead=p=>(p?.status||"").startsWith("متوف");
+const idTxt=(p,fem)=>dead(p)?(fem?"متوفية":"متوفي"):(p?.nid||"");
+COL.hNid[1]=f=>idTxt(f.husband,0);COL.wNid[1]=f=>idTxt(f.wife,1);
+function people(){const out=[];state.families.filter(f=>!f.draft&&active(f.id)).forEach(f=>{const H=f.husband,W=f.wife,head=H?.name&&!dead(H)?"h":W?.name&&!dead(W)?"w":"";
+ const add=(key,p,role,rel,sexDef)=>{const n=nidInfo(p.nid);out.push({key,fid:f.id,role,rel,name:p.name,nid:p.nid||"",sex:n?.sex||p.sex||sexDef||"",age:n?n.age:null,status:p.status||"",code:f.code,area:f.area||"",phone:f.phone||"",head:headName(f)})};
+ [["h",H,"زوج","ذكر"],["w",W,"زوجة","أنثى"]].forEach(([k,p,rel,sx])=>{if(p?.name&&!dead(p))add(f.id+"|"+k,p,head===k?"head":"spouse",rel,sx)});
+ (f.children||[]).forEach((c,i)=>add(f.id+"|c|"+(c.nid||c.name),c,"kid",c.rel||"ابن",c.rel==="ابنة"?"أنثى":c.rel==="ابن"?"ذكر":""))});return out}
+const SCOPE={heads:"أرباب الأسر",all:"كل الأفراد",kids:"الأبناء فقط"};
+const match=(p,c,skipAge)=>(c.scope==="all"||(c.scope==="kids"?p.role==="kid":p.role==="head"))&&(!c.sex||p.sex===c.sex||(skipAge&&!p.sex))&&(!c.area||p.area===c.area)&&(!c.status||p.status===c.status)&&(!c.q||(p.name+" "+p.code+" "+p.head).includes(c.q))&&(skipAge||((!c.from||(p.age!==null&&p.age>=+c.from))&&(!c.to||(p.age!==null&&p.age<=+c.to))));
+function filterHTML(c,fn){const sel=(k,l,o)=>`<label>${l}<select onchange="${fn}('${k}',this.value)">${o.map(([v,t])=>`<option value="${esc(v)}" ${(c[k]||"")===v?"selected":""}>${esc(t)}</option>`).join("")}</select></label>`,inp=(k,l,t)=>`<label>${l}<input ${t?'inputmode="numeric"':""} value="${esc(c[k]||"")}" onchange="${fn}('${k}',this.value.trim())"></label>`;
+ return `<div class="fgrid">${sel("scope","مين",Object.entries(SCOPE))}${sel("sex","النوع",[["","الكل"],["ذكر","ذكر"],["أنثى","أنثى"]])}${inp("from","السن من",1)}${inp("to","إلى",1)}${sel("area","المنطقة",[["","الكل"],...state.settings.areas.map(a=>[a,a])])}${sel("status","الحالة",[["","الكل"],...[...new Set(people().map(p=>p.status).filter(Boolean))].map(a=>[a,a])])}${inp("q","بحث بالاسم أو الكود")}</div>`}
+const tbl=(L,first)=>`<div class="wrap"><table><tr><th class="${first?"no-print":""}"></th><th>م</th><th>الاسم</th><th>الصلة</th><th>السن</th><th>النوع</th><th>الكود</th><th>رب الأسرة</th><th>المنطقة</th><th>التليفون</th></tr>${L.map((p,i)=>`<tr><td class="${first?"no-print":""}">${first?first(p):""}</td><td>${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.rel)}</td><td>${p.age??""}</td><td>${esc(p.sex)}</td><td>${esc(p.code)}</td><td>${esc(p.head)}</td><td>${esc(p.area)}</td><td>${esc(p.phone)}</td></tr>`).join("")}</table></div>`;
+const item=p=>({famId:p.fid,displayName:p.role==="head"?p.name:`${p.name} (${p.rel})`,...(p.role!=="head"&&{person:{name:p.name,nid:p.nid,sex:p.sex}}),amount:0,qty:"",note:"",received:false,by:state.currentUser,date:today()});
+const itemKey=it=>it.person?it.famId+"|"+it.person.name:it.famId;
+/* جدول الاختيار */
+let PK=null;
+function picker(title,extra,skip,done){PK={c:{scope:"heads"},set:new Set(),skip,done};showModal(`<div class="panel-head"><h2>${esc(title)}</h2><button class="xbtn" onclick="closeModal()">×</button></div>${extra}<div id="pkF"></div><div class="row"><button onclick="pkAll(1)">تحديد كل النتائج</button><button onclick="pkAll(0)">إلغاء التحديد</button><b id="pkN"></b></div><div id="pkT" style="max-height:45vh;overflow:auto"></div><button class="p" style="width:100%" onclick="pkDone()">إضافة المحدد</button>`);pkDraw(1)}
+const pkList=()=>people().filter(p=>match(p,PK.c)&&!PK.skip(p));
+function pkDraw(f){if(f)document.getElementById("pkF").innerHTML=filterHTML(PK.c,"pkSet");document.getElementById("pkT").innerHTML=tbl(pkList(),p=>`<input type="checkbox" style="width:auto" ${PK.set.has(p.key)?"checked":""} data-k="${esc(p.key)}" onchange="this.checked?PK.set.add(this.dataset.k):PK.set.delete(this.dataset.k);pkCount()">`);pkCount()}
+const pkCount=()=>document.getElementById("pkN").textContent=`النتائج ${pkList().length} — المحدد ${PK.set.size}`;
+function pkSet(k,v){PK.c[k]=enNum(v);pkDraw()}
+function pkAll(on){on?pkList().forEach(p=>PK.set.add(p.key)):PK.set.clear();pkDraw()}
+function pkDone(){const L=people().filter(p=>PK.set.has(p.key));if(!L.length)return toast("حدد اسم واحد على الأقل.","err",4000);PK.done(L)}
+openAddMembersToSheet=(sid,month)=>{if(!can("sheets"))return deny();const sh=state.sheets.find(s=>s.id===sid),has=new Set((sh.months[month]||[]).map(itemKey));
+ picker("إضافة مخدومين للكشف","",p=>has.has(itemKey(item(p))),L=>{(sh.months[month]=sh.months[month]||[]).push(...L.map(item));closeModal();saveState();render();toast("تمت الإضافة.","ok",3000)})};
+openNewSheetModal=()=>{if(!can("sheets"))return deny();picker("كشف جديد",`<label>اسم الكشف<input id="nsTitle"></label><label>الشهر<input type="month" id="nsMonth" value="${curMonth()}"></label>`,()=>false,L=>{const t=document.getElementById("nsTitle").value.trim(),m=document.getElementById("nsMonth").value||curMonth();if(!t)return toast("اكتب اسم الكشف.","err",4000);const id=uid("sh");state.sheets.unshift({id,title:t,marMarkos:false,customHeader:"",months:{[m]:L.map(item)}});addAudit("كشف جديد",t);closeModal();saveState();openSheet(id,m)})};
+/* الكشوف المخصوصة */
+state.special=state.special||[];
+const spc=()=>(state.special||[]).find(s=>s.id===state.ui.special);
+const spList=s=>{const all=people(),ex=new Set(s.exclude||[]),add=new Set(s.extra||[]);return all.filter(p=>!ex.has(p.key)&&(add.has(p.key)||match(p,s.f)))};
+function spNew(){if(!can("sheets"))return deny();const n=(prompt("اسم الكشف المخصوص (مثلًا: بنت الملك):")||"").trim();if(!n)return;const id=uid("sp");(state.special=state.special||[]).push({id,name:n,f:{scope:"all"},exclude:[],extra:[]});state.ui.special=id;saveState();render()}
+function spSet(k,v){if(!can("sheets"))return deny();spc().f[k]=enNum(v);saveState();render()}
+function spOut(el){if(!can("sheets"))return deny();const s=spc();s.exclude.push(el.dataset.k);s.extra=s.extra.filter(x=>x!==el.dataset.k);saveState();render()}
+function spAdd(){if(!can("sheets"))return deny();const s=spc(),has=new Set(spList(s).map(p=>p.key));picker("إضافة أسماء","",p=>has.has(p.key),L=>{L.forEach(p=>{s.extra.push(p.key);s.exclude=s.exclude.filter(x=>x!==p.key)});closeModal();saveState();render()})}
+function spAct(a){if(!can("sheets"))return deny();const s=spc();if(a==="reset"){s.exclude=[];s.extra=[]}else{const n=a==="ren"&&(prompt("الاسم:",s.name)||"").trim();if(a==="ren"){if(!n)return;s.name=n}else{if(!confirm("حذف الكشف المخصوص؟"))return;state.special=state.special.filter(x=>x!==s);state.ui.special=null}}saveState();render()}
+async function spXlsx(){const s=spc(),wb=new ExcelJS.Workbook(),w=wb.addWorksheet("الكشف",{views:[{rightToLeft:true}]});w.addRow(["م","الاسم","الصلة","السن","النوع","الكود","رب الأسرة","المنطقة","التليفون"]);spList(s).forEach((p,i)=>w.addRow([i+1,p.name,p.rel,p.age??"",p.sex,p.code,p.head,p.area,String(p.phone)]));w.columns.forEach(c=>c.width=18);const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([await wb.xlsx.writeBuffer()]));a.download=s.name+".xlsx";a.click()}
+function viewSpecial(v){const s=spc();if(!s){v.innerHTML=`<section class="panel"><div class="panel-head"><h2>كشوف مخصوصة</h2></div><button class="p" onclick="spNew()">+ كشف مخصوص جديد</button>${(state.special||[]).map(s=>`<button style="display:block;width:100%;margin:8px 0;text-align:right" onclick="state.ui.special='${s.id}';render()">⭐ ${esc(s.name)} — ${spList(s).length}</button>`).join("")}</section>`;return}
+ const L=spList(s),lack=people().filter(p=>match(p,s.f,true)&&(((s.f.from||s.f.to)&&p.age===null)||(s.f.sex&&!p.sex)));
+ v.innerHTML=`<section class="panel"><div class="panel-head"><h2>${esc(s.name)} (${L.length})</h2><button class="xbtn no-print" onclick="state.ui.special=null;render()">×</button></div><details class="no-print" ${L.length?"":"open"}><summary>شروط الكشف</summary>${filterHTML(s.f,"spSet")}</details><div class="row no-print"><button onclick="spAdd()">+ إضافة</button><button onclick="window.print()">طباعة</button><button onclick="spXlsx()">تصدير Excel</button><button onclick="spAct('ren')">تغيير الاسم</button><button onclick="spAct('reset')">رجوع للشروط</button><button class="badb" onclick="spAct('del')">حذف</button></div>${tbl(L,p=>`<button data-k="${esc(p.key)}" onclick="spOut(this)">شيل</button>`)}${lack.length?`<details class="no-print"><summary>⚠ ناقصهم سن أو نوع (${lack.length})</summary>${lack.map(p=>`<p><button onclick="setNav('families');openFamily('${p.fid}','blessings')">${esc(p.name)} - ${esc(p.code)}</button></p>`).join("")}</details>`:""}</section>`;phoneIcons(v)}
+/* التثبيت */
+let dip=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dip=e;render()});
+function installApp(){if(dip){dip.prompt();dip=null}else toast("من قائمة المتصفح اختار: تثبيت التطبيق / إضافة إلى الشاشة الرئيسية.","ok",8000)}
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+document.querySelector("#loginScreen .login-box")?.insertAdjacentHTML("beforeend",'<button style="margin-top:8px" onclick="installApp()">⬇ تثبيت البرنامج</button>');
+const _r7=render;render=()=>{_r7();const v=document.getElementById("view"),ui=state.ui;if(ui.nav==="special"){viewSpecial(v);return}
+ if(ui.nav==="home"){const L=state.families.filter(f=>!f.draft&&active(f.id)).flatMap(f=>(f.children||[]).filter(c=>c.name&&!c.nid).map(c=>[f,c]));
+  if(L.length)v.insertAdjacentHTML("beforeend",`<details class="sec-card no-print"><summary>⚠ أبناء من غير رقم قومي (${L.length})</summary>${L.map(([f,c])=>`<p><button onclick="setNav('families');openFamily('${f.id}','blessings')">${esc(c.name)} — أسرة ${esc(f.code)} ${esc(headName(f))}</button></p>`).join("")}</details>`);
+  v.insertAdjacentHTML("beforeend",'<button class="no-print" onclick="installApp()">⬇ تثبيت البرنامج على الجهاز</button>')}};
+document.head.insertAdjacentHTML("beforeend",'<style>.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}#bottomNav{grid-template-columns:repeat(6,1fr)!important}</style><link rel="apple-touch-icon" href="apple-touch-icon.png">');
 render();
 </script>
 </body>
